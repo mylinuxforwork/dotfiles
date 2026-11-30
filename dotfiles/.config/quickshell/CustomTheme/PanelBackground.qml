@@ -13,8 +13,8 @@ Item {
 
     property real radius: 10
     property real borderWidth: 2
-    property color colorTop: Theme.primary
-    property color colorBottom: Theme.on_primary
+    property color colorTop: Theme.wallpaper_gradient_start || Theme.primary
+    property color colorBottom: Theme.wallpaper_gradient_end || Theme.on_primary
     property color fillColor: Theme.background
     property real fillOpacity: 1.0
     property real borderOpacity: Theme.borderOpacity(fillOpacity)

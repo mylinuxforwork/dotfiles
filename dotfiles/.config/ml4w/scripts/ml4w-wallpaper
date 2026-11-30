@@ -119,12 +119,8 @@ run_matugen() {
             ;;
     esac
 
-    local bin="matugen"
-    [ -f "$HOME/.cargo/bin/matugen" ] && bin="$HOME/.cargo/bin/matugen"
-    [ -f "$HOME/.local/bin/matugen" ] && bin="$HOME/.local/bin/matugen"
-
     info "Running matugen in $mode mode"
-    "$bin" image "$IMAGE_PATH" --source-color-index 0 -m "$mode"
+    "$HOME/.config/ml4w/scripts/ml4w-wallpaper-theme" "$IMAGE_PATH" "$mode" || return
     info "Matugen updated"
 }
 
@@ -252,7 +248,7 @@ else
     echo "$IMAGE_PATH" > "$CACHE_FILE"
     info "Cache updated: $IMAGE_PATH"
 
-    run_matugen
+    run_matugen || exit 1
     reload_waybar
     reload_quickshell
     reload_pywalfox

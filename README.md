@@ -55,3 +55,25 @@ The following projects have inspired me:
 - https://www.youtube.com/@saneAspect
 
 and many more...
+
+## Optional per-wallpaper accents
+
+ML4W picks a wallpaper color automatically. To override the choice for a
+specific file, create `~/.config/ml4w/settings/wallpaper-palettes.json` with the
+wallpaper's filename as the key.
+
+```json
+{
+  "sunset.jpg": {
+    "source_index": 1,
+    "gradient": ["#e33233", "#678ba0"]
+  }
+}
+```
+
+Matugen numbers source colors from zero. Run
+`matugen image "/path/to/wallpaper.jpg" --dry-run --show-source-colors` to list
+the choices. Omit `source_index` to use the automatic pick, or omit `gradient`
+to use the standard border colors. The pair colors the QuickShell panel borders
+and the focused window border in the Default and Glass window variants.
+Light and dark mode continue to use Matugen's appropriate text colors.

@@ -1,0 +1,58 @@
+#!/usr/bin/env bash
+# Render Matugen's palette, with optional source and gradient overrides.
+set -euo pipefail
+image=$1
+mode=$2
+settings="$HOME/.config/ml4w/settings/wallpaper-palettes.json"
+cache="$HOME/.cache/ml4w/hyprland-dotfiles"
+colors="$HOME/.config/ml4w/colors/colors.json"
+
+bin=matugen
+[[ ! -x "$HOME/.cargo/bin/matugen" ]] || bin="$HOME/.cargo/bin/matugen"
+[[ ! -x "$HOME/.local/bin/matugen" ]] || bin="$HOME/.local/bin/matugen"
+index=0
+start=
+end=
+if [[ -f "$settings" ]]; then
+    if selection=$(jq -er --arg name "${image##*/}" '
+        .[$name] // {} |
+        ([.source_index | select(type == "number" and . >= 0 and . <= 4 and floor == .)][0] // 0) as $index |
+        def valid_color: type == "string" and test("^#[0-9a-fA-F]{6}$");
+        if (.gradient | type) == "array" and (.gradient | length) == 2 and all(.gradient[]; valid_color)
+        then [$index, .gradient[]]
+        else [$index]
+        end | join(" ")
+    ' "$settings"); then
+        read -r index start end <<< "$selection"
+    else
+        printf 'Could not read wallpaper palette overrides in %s. Using automatic colors.\n' "$settings" >&2
+    fi
+fi
+
+if (( index > 0 )); then
+    sources=$("$bin" image "$image" --dry-run --show-source-colors)
+    count=$(grep -Ec '^#[0-9a-fA-F]{6}$' <<< "$sources" || true)
+    if (( index >= count )); then
+        printf 'Wallpaper source %s is unavailable. Using source 0.\n' "$index" >&2
+        index=0
+    fi
+fi
+
+mkdir -p "$cache"
+border=$(mktemp "$cache/.wallpaper-gradient.XXXXXX")
+temporary=
+trap 'rm -f -- "$border" ${temporary:+"$temporary"}' EXIT
+if [[ -n "$start" && -n "$end" ]]; then
+    printf 'return { "rgb(%s)", "rgb(%s)" }\n' "${start#\#}" "${end#\#}" > "$border"
+else
+    printf 'return nil\n' > "$border"
+fi
+mv -fT -- "$border" "$cache/wallpaper-gradient.lua"
+
+"$bin" image "$image" --source-color-index "$index" -m "$mode"
+if [[ -n "$start" && -n "$end" && -f "$colors" ]]; then
+    temporary=$(mktemp "${colors}.XXXXXX")
+    jq --arg start "$start" --arg end "$end" \
+        '.wallpaper_gradient_start = $start | .wallpaper_gradient_end = $end' "$colors" > "$temporary"
+    mv -fT -- "$temporary" "$colors"
+fi
