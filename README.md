@@ -58,8 +58,11 @@ and many more...
 
 ## Optional per-wallpaper accents
 
-ML4W picks a wallpaper color automatically. To override the choice for a
-specific file, create `~/.config/ml4w/settings/wallpaper-palettes.json` with the
+The **Wallpaper Palette** switch below **Fastfetch** in the ML4W sidebar
+switches between **Classic** (the default) and **Two-color**. Two-color can
+promote a vivid wallpaper accent and adds a supporting color when there is a
+suitable match. To override the choice for a specific file in Two-color mode,
+create `~/.config/ml4w/settings/wallpaper-palettes.json` with the
 wallpaper's filename as the key.
 
 ```json

@@ -1,22 +1,32 @@
 #!/usr/bin/env bash
 # Render Matugen's palette, with optional source and gradient overrides.
 set -euo pipefail
+style_file="$HOME/.config/ml4w/settings/wallpaper-palette-style"
+settings="$HOME/.config/ml4w/settings/wallpaper-palettes.json"
+style=classic
+if [[ -r "$style_file" ]] && read -r saved < "$style_file" && [[ "$saved" == faithful ]]; then
+    style=faithful
+fi
+if [[ "$1" == --style ]]; then
+    printf '%s\n' "$style"
+    exit
+fi
 image=$1
 mode=$2
-settings="$HOME/.config/ml4w/settings/wallpaper-palettes.json"
+style=${3:-$style}
 cache="$HOME/.cache/ml4w/hyprland-dotfiles"
 colors="$HOME/.config/ml4w/colors/colors.json"
 
 bin=matugen
 [[ ! -x "$HOME/.cargo/bin/matugen" ]] || bin="$HOME/.cargo/bin/matugen"
 [[ ! -x "$HOME/.local/bin/matugen" ]] || bin="$HOME/.local/bin/matugen"
-index=0
+index=auto
 start=
 end=
-if [[ -f "$settings" ]]; then
+if [[ "$style" == faithful && -f "$settings" ]]; then
     if selection=$(jq -er --arg name "${image##*/}" '
         .[$name] // {} |
-        ([.source_index | select(type == "number" and . >= 0 and . <= 4 and floor == .)][0] // 0) as $index |
+        ([.source_index | select(type == "number" and . >= 0 and . <= 4 and floor == .)][0] // "auto") as $index |
         def valid_color: type == "string" and test("^#[0-9a-fA-F]{6}$");
         if (.gradient | type) == "array" and (.gradient | length) == 2 and all(.gradient[]; valid_color)
         then [$index, .gradient[]]
@@ -29,14 +39,19 @@ if [[ -f "$settings" ]]; then
     fi
 fi
 
-if (( index > 0 )); then
-    sources=$("$bin" image "$image" --dry-run --show-source-colors)
-    count=$(grep -Ec '^#[0-9a-fA-F]{6}$' <<< "$sources" || true)
-    if (( index >= count )); then
-        printf 'Wallpaper source %s is unavailable. Using source 0.\n' "$index" >&2
-        index=0
+scheme=scheme-tonal-spot
+if [[ "$style" == faithful ]]; then
+    scheme=scheme-fidelity
+    if sources=$("$bin" image "$image" --dry-run --show-source-colors) &&
+       computed=$(python3 "$HOME/.config/ml4w/scripts/ml4w-wallpaper-colors.py" "$image" "$index" <<< "$sources"); then
+        read -r index automatic_start automatic_end <<< "$computed"
+        if [[ -z "$start" ]]; then
+            start=$automatic_start
+            end=$automatic_end
+        fi
     fi
 fi
+[[ "$index" != auto ]] || index=0
 
 mkdir -p "$cache"
 border=$(mktemp "$cache/.wallpaper-gradient.XXXXXX")
@@ -49,7 +64,7 @@ else
 fi
 mv -fT -- "$border" "$cache/wallpaper-gradient.lua"
 
-"$bin" image "$image" --source-color-index "$index" -m "$mode"
+"$bin" image "$image" --source-color-index "$index" -m "$mode" -t "$scheme"
 if [[ -n "$start" && -n "$end" && -f "$colors" ]]; then
     temporary=$(mktemp "${colors}.XXXXXX")
     jq --arg start "$start" --arg end "$end" \

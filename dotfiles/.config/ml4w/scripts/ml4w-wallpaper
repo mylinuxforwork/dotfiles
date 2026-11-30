@@ -4,6 +4,7 @@
 # Variables
 # ============================================================
 IMAGE_PATH=""
+PALETTE_STYLE=""
 EFFECT=""
 NOTIFICATIONS=false
 SKIP_WALLPAPER=false
@@ -54,6 +55,7 @@ show_help() {
     echo "  --monitor              Specify which input to apply wallpaper change (default applies to all outputs)"
     echo "  --crop-gravity         Specify where to anchor wallpaper image in case cropping is needed (values from 'awww img --crop-gravity; default is center)"
     echo "  --transition TYPE      Override the transition effect setting for this call (values from 'awww img --transition-type', e.g. none)"
+    echo "  --palette-style STYLE      Apply classic or faithful colors to the current wallpaper."
     echo "  --help                 Show this help message and exit."
 }
 
@@ -120,7 +122,16 @@ run_matugen() {
     esac
 
     info "Running matugen in $mode mode"
-    "$HOME/.config/ml4w/scripts/ml4w-wallpaper-theme" "$IMAGE_PATH" "$mode" || return
+    "$HOME/.config/ml4w/scripts/ml4w-wallpaper-theme" "$IMAGE_PATH" "$mode" "$PALETTE_STYLE" || return
+    if [[ -n "$PALETTE_STYLE" ]]; then
+        local setting="$HOME/.config/ml4w/settings/wallpaper-palette-style"
+        local temporary
+        temporary=$(mktemp "${setting}.XXXXXX") || return
+        if ! { printf '%s\n' "$PALETTE_STYLE" > "$temporary" && mv -fT -- "$temporary" "$setting"; }; then
+            rm -f -- "$temporary"
+            return 1
+        fi
+    fi
     info "Matugen updated"
 }
 
@@ -178,6 +189,11 @@ generate_image_variants() {
 
 while [[ $# -gt 0 ]]; do
     case "$1" in
+        --palette-style)
+            case "${2:-}" in
+                classic|faithful) PALETTE_STYLE="$2"; shift 2 ;;
+                *) error "Palette style must be classic or faithful"; exit 1 ;;
+            esac ;;
         --skip|--skip-wallpaper)
             SKIP_WALLPAPER=true; shift ;;
         --skip-theming)
@@ -225,6 +241,10 @@ done
 # ============================================================
 # Validation
 # ============================================================
+if [[ -z "$IMAGE_PATH" && -n "$PALETTE_STYLE" ]]; then
+    IMAGE_PATH=$(cat "$CACHE_FILE" 2>/dev/null)
+    SKIP_WALLPAPER=true
+fi
 if [[ -z "$IMAGE_PATH" ]]; then
     info "Using default wallpaper -> $DEFAULT_WALLPAPER"
     IMAGE_PATH="$DEFAULT_WALLPAPER"
@@ -237,9 +257,11 @@ fi
 # ============================================================
 # Main
 # ============================================================
-apply_effect
-wait_for_awww
-set_wallpaper
+if [[ "$SKIP_WALLPAPER" != true ]]; then
+    apply_effect
+    wait_for_awww
+fi
+set_wallpaper || exit 1
 if "$SKIP_THEMING"; then
     info "Updating theming skipped"
 else
