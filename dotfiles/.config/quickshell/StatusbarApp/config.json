@@ -14,6 +14,10 @@ The global Opacity slider in the sidebar (Appearance) is stored separately in
 ~/.config/ml4w/settings/quickshell-opacity (0-100). When set, it overrides
 opacity.expanded; the collapsed pill keeps its ratio to the expanded opacity.
 The dock (ml4w-dock) follows the same file through its theme.opacityFile.
+
+clock.fixedDate: set to a date as "yyyy-MM-dd" (e.g. "2026-12-24") to show
+that date in the bar instead of today's (formatted with clock.dateFormat).
+The time stays live. Leave empty to show the current date.
 */
 {
     "bar": {
@@ -47,6 +51,7 @@ The dock (ml4w-dock) follows the same file through its theme.opacityFile.
     "clock": {
         "format": "HH:mm",
         "dateFormat": "ddd, dd MMM",
+        "fixedDate": "",
         "calendarCommand": ""
     },
     "volume": {

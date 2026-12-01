@@ -12,6 +12,21 @@ Item {
     property string timeFormat: "HH:mm"
     // Qt date/time format for the date shown below the time when expanded.
     property string dateFormat: "ddd, dd MMM"
+    // Optional fixed date ("yyyy-MM-dd", e.g. "2026-12-24"), supplied from
+    // config.json. When set and valid, the date line shows this date instead
+    // of today's; the time keeps running live. Empty means the current date.
+    property string fixedDate: ""
+
+    // The parsed fixedDate, or null when it is empty or not a valid date.
+    readonly property var fixedDateValue: {
+        const m = /^\s*(\d{4})-(\d{1,2})-(\d{1,2})\s*$/.exec(clockRoot.fixedDate)
+        if (!m)
+            return null
+        const d = new Date(+m[1], +m[2] - 1, +m[3])
+        if (d.getMonth() !== +m[2] - 1 || d.getDate() !== +m[3])
+            return null
+        return d
+    }
     // Optional shell command for an external calendar app (e.g. "gnome-calendar"),
     // supplied from config.json. When set, a right click launches it; when empty
     // the right click does nothing.
@@ -110,7 +125,7 @@ Item {
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.top: timeText.bottom
         anchors.topMargin: 1
-        text: Qt.formatDateTime(clock.date, clockRoot.dateFormat)
+        text: Qt.formatDateTime(clockRoot.fixedDateValue ?? clock.date, clockRoot.dateFormat)
         color: Theme.primary
         font.family: Theme.fontFamily
         font.pixelSize: 11
