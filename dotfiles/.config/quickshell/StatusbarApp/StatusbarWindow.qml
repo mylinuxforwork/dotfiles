@@ -932,10 +932,10 @@ PanelWindow {
             // back to the dynamic wallpaper theme.
             colorTop: root.settings.border.colorTop !== ""
                 ? root.settings.border.colorTop
-                : Theme.primary
+                : (Theme.wallpaper_gradient_start || Theme.primary)
             colorBottom: root.settings.border.colorBottom !== ""
                 ? root.settings.border.colorBottom
-                : Theme.on_primary
+                : (Theme.wallpaper_gradient_end || Theme.on_primary)
         }
 
         // ==========================================

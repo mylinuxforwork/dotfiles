@@ -1278,6 +1278,68 @@ PanelWindow {
                             }
                             Item { implicitWidth: 28 }
                         }
+
+                        RowLayout {
+                            Layout.fillWidth: true
+                            Text {
+                                text: "Wallpaper Palette"
+                                color: Theme.primary
+                                font.family: Theme.fontFamily
+                                font.pixelSize: 16
+                            }
+                            Item { Layout.fillWidth: true }
+                            Text {
+                                text: paletteChange.running ? "Applying…" : paletteSwitch.statusText ||
+                                      (paletteSwitch.checked ? "Two-color" : "Classic")
+                                color: Theme.primary
+                                font.family: Theme.fontFamily
+                                font.pixelSize: 14
+                                Layout.rightMargin: 8
+                            }
+                            ML4WSwitch {
+                                id: paletteSwitch
+                                property bool ready: false
+                                property string statusText: ""
+                                enabled: ready && !paletteChange.running
+                                Accessible.name: "Two-color wallpaper palette"
+                                ToolTip.visible: hovered
+                                ToolTip.text: "Use two wallpaper colors when they complement each other"
+                                onClicked: {
+                                    statusText = ""
+                                    paletteChange.command = [
+                                        Quickshell.env("HOME") + "/.config/ml4w/scripts/ml4w-wallpaper",
+                                        "--palette-style", checked ? "faithful" : "classic"
+                                    ]
+                                    paletteChange.running = true
+                                }
+
+                                Process {
+                                    id: paletteStatus
+                                    command: [Quickshell.env("HOME") + "/.config/ml4w/scripts/ml4w-wallpaper-theme", "--style"]
+                                    stdout: StdioCollector {
+                                        onStreamFinished: {
+                                            paletteSwitch.checked = this.text.trim() === "faithful"
+                                            paletteSwitch.ready = true
+                                        }
+                                    }
+                                }
+                                Process {
+                                    id: paletteChange
+                                    onExited: function(exitCode) {
+                                        if (exitCode !== 0)
+                                            paletteSwitch.statusText = "Could not apply"
+                                        paletteStatus.running = true
+                                    }
+                                }
+                                Connections {
+                                    target: root
+                                    function onIsOpenChanged() {
+                                        if (root.isOpen) paletteStatus.running = true
+                                    }
+                                }
+                            }
+                            Item { implicitWidth: 28 }
+                        }
                     }
                 }
             }
