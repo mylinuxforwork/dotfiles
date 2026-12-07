@@ -1,3 +1,4 @@
+import Quickshell
 import Quickshell.Hyprland
 import QtQuick
 import QtQuick.Layouts
@@ -7,6 +8,13 @@ import qs.CustomTheme
 RowLayout {
     id: wsRoot
     spacing: 6
+
+    // Screen is passed so that we can customize the workspace switcher 
+    // on multi-monitor setups.
+    property ShellScreen screen: null
+
+    // Get the Hyprland monitor corresponding to the QuickShell screen
+    readonly property HyprlandMonitor monitor: Hyprland.monitorFor(wsRoot.screen)
 
     // Minimum number of workspaces to always display, even when empty. The list
     // still grows beyond this to reveal any higher-numbered workspace that
@@ -62,9 +70,9 @@ RowLayout {
             // Set by StatusbarWindow's keyboard navigation.
             property bool focused: false
 
-            // Whether this workspace is the currently focused one.
+            // Whether this workspace is the currently focused one on this screen.
             readonly property bool isActive: Hyprland.focusedWorkspace
-                && Hyprland.focusedWorkspace.id === ws.modelData
+                && wsRoot.monitor?.activeWorkspace?.id === ws.modelData
             // Whether the workspace currently holds windows (exists in Hyprland).
             readonly property bool occupied: wsRoot.workspaceById(ws.modelData) !== null
 
