@@ -1,3 +1,7 @@
+Version 2.18
+--------------------------------------------------------
+- New alias `start-ml4wos` for bash and zsh to start the ML4W OS (Hyprland) from the terminal
+
 Version 2.17.1
 --------------------------------------------------------
 - The sidebar is now organized in collapsible sections: Sound (with the media players), Brightness (with the Blue Light Filter), Appearance, Widgets and System. Click a section title to collapse or expand it. Sound, Brightness and Appearance are expanded by default, Widgets and System are collapsed. The state is kept while Quickshell is running
