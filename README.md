@@ -23,6 +23,16 @@ bash <(curl -s https://ml4w.com/os/rolling) # Rolling Release
 ```
 Arch, Fedora, Ubuntu and openSuse Tumbleweed are directly supported.
 
+### Start the ML4W OS
+
+After the installation, you can start the ML4W OS from the terminal (e.g. after logging in on a TTY) with:
+
+```sh
+start-ml4wos
+```
+
+The alias is available in bash and zsh and runs `start-hyprland`.
+
 ### Test and install with the ML4W OS Live ISO
 
 Test the ML4W OS without risk on your computer or in a Virtual Machine with the ML4W Live ISO.
