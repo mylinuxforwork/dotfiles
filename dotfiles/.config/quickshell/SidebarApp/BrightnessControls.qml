@@ -14,39 +14,7 @@ ColumnLayout {
     property bool isOpen: false
     property int screenCount: 1
     property var brightnessValues: ({})
-    property bool fetchTick: false
     property bool expanded: true
-
-    // Re-read cached values while the panel stays open. The brightness.sh cache
-    // (TTL 15s for display values) makes these calls near-instant.
-    readonly property int refreshInterval: 5000
-
-    // First fetch the moment the panel opens, then re-poll periodically.
-    // Flipping fetchTick preserves the `running` binding instead of breaking
-    // it like a direct running = true/false toggle would.
-    onIsOpenChanged: {
-        if (root.isOpen)
-            root.kickFetch();
-    }
-
-    Timer {
-        interval: root.refreshInterval
-        running: root.isOpen
-        repeat: true
-        onTriggered: root.kickFetch()
-    }
-
-    // Make sure the cache daemon is running once so opening the panel stays
-    // instant (display/brightness snapshot stays warm in the background).
-    Component.onCompleted: {
-        Quickshell.execDetached(["bash", "-c",
-            "~/.config/hypr/scripts/brightness.sh daemon"]);
-    }
-
-    function kickFetch(): void {
-        root.fetchTick = false;
-        Qt.callLater(() => { root.fetchTick = true; });
-    }
 
     function parseStatus(text: string): void {
         let count = 1;
@@ -73,7 +41,10 @@ ColumnLayout {
     Process {
         id: brightnessStatus
         command: ["bash", "-c", "~/.config/hypr/scripts/brightness.sh status"]
-        running: root.isOpen && root.fetchTick
+        // DDC/CI reads hold the NVIDIA driver's RM lock and can stall every GPU
+        // client. Only read while the panel is open, never on a timer. The
+        // brightness.sh cache (15-30s TTL) makes reopening instant.
+        running: root.isOpen
 
         stdout: StdioCollector {
             onStreamFinished: {
@@ -138,16 +109,15 @@ ColumnLayout {
                         brightnessSlider.value = v;
                 }
 
-                // Show the cached value as soon as the row appears.
+                // Show the cached value as soon as the row appears or a new
+                // snapshot arrives; applyCached skips updates while dragging.
                 Component.onCompleted: brightnessSlider.applyCached()
 
-                // Keep picking up new snapshots while the panel is open; safe
-                // mid-drag because applyCached skips while pressed.
-                Timer {
-                    interval: 1000
-                    running: root.isOpen
-                    repeat: true
-                    onTriggered: brightnessSlider.applyCached()
+                Connections {
+                    target: root
+                    function onBrightnessValuesChanged() {
+                        brightnessSlider.applyCached()
+                    }
                 }
 
                 // Reflect the drag immediately so the slider never snaps back,
