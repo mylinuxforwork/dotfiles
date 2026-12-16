@@ -14,6 +14,9 @@ QtObject {
     // with reloadTheme() and stays correct for any hand-written colors.json.
     readonly property bool isLight: background.hslLightness > 0.5
 
+    property string wallpaper_gradient_start: ""
+    property string wallpaper_gradient_end: ""
+
     // Dynamic color properties
     property color background: "#0e1514"
     property color error: "#ffb4ab"
@@ -79,6 +82,8 @@ QtObject {
                 if (output !== "") {
                     try {
                         var newColors = JSON.parse(output);
+                        root.wallpaper_gradient_start = ""
+                        root.wallpaper_gradient_end = ""
                         for (var key in newColors) {
                             if (root.hasOwnProperty(key) && key !== "objectName") {
                                 root[key] = newColors[key];
