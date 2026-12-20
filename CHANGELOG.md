@@ -1,6 +1,7 @@
 Version 2.18
 --------------------------------------------------------
 - New alias `start-ml4wos` for bash and zsh to start the ML4W OS (Hyprland) from the terminal
+- New default file manager Luciole. Will be installed only during new installations. For updates install Luciole manually as described here: https://github.com/noctalia-dev/luciole
 
 Version 2.17.1
 --------------------------------------------------------

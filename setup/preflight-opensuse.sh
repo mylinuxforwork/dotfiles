@@ -16,6 +16,7 @@ sudo zypper addrepo https://download.opensuse.org/repositories/X11:fonts/openSUS
 sudo zypper addrepo https://download.opensuse.org/repositories/home:/Alxhr0/openSUSE_Tumbleweed/ home_Alxhr0
 sudo zypper addrepo https://download.opensuse.org/repositories/KDE:Qt6/openSUSE_Tumbleweed/KDE:Qt6
 sudo zypper addrepo https://download.opensuse.org/repositories/home:AvengeMedia:danklinux/openSUSE_Tumbleweed/home:AvengeMedia:danklinux.repo
+sudo zypper addrepo --refresh --name 'Noctalia Project' https://download.opensuse.org/repositories/home:neifua:Noctalia/openSUSE_Tumbleweed/home:neifua:Noctalia.repo
 
 sudo zypper refresh
 

@@ -21,6 +21,9 @@ sudo dnf copr enable --assumeyes che/nerd-fonts
 # SwayNC
 sudo dnf copr enable --assumeyes erikreider/SwayNotificationCenter
 
+# Terra
+sudo dnf install --assumeyes --nogpgcheck --repofrompath 'terra,https://repos.fyralabs.com/terra$releasever' terra-release
+
 # Quickshell
 # sudo dnf copr enable --assumeyes errornointernet/quickshell
 

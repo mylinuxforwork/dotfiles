@@ -60,6 +60,14 @@ if ! command -v gum &> /dev/null; then
 fi
 
 # --------------------------------------------------------------
+# Prepare luciole
+# --------------------------------------------------------------
+
+wget https://pkg.noctalia.dev/deb/nickh-archive-keyring.deb
+sudo dpkg -i nickh-archive-keyring.deb
+sudo wget -O /etc/apt/sources.list.d/noctalia-stonking.sources https://pkg.noctalia.dev/deb/noctalia-stonking.sources
+
+# --------------------------------------------------------------
 # Uninstall swww if exists. To be replaced with awww in the next steps
 # --------------------------------------------------------------
 
