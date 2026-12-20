@@ -1,5 +1,9 @@
 [config]
 
+[templates.luciole]
+input_path = '~/.config/matugen/templates/luciole.toml'
+output_path = '~/.config/luciole/colors.toml'
+
 [templates.colorsjson]
 input_path = '~/.config/matugen/templates/colors.json'
 output_path = '~/.config/ml4w/colors/colors.json'
