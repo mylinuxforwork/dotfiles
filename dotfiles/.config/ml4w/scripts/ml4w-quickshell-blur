@@ -4,18 +4,81 @@
 # The state is stored in ~/.config/ml4w/settings/quickshell-blur and read by
 # ~/.config/hypr/conf/ml4w.lua, which switches its layer rule at runtime.
 #
+# The status bar has its own blur rule. By default it is linked to the global
+# state; unlinked it uses its own state from quickshell-statusbar-blur.
+# The link is stored in quickshell-statusbar-linked (on/off, missing = on).
+#
 # Usage: ml4w-quickshell-blur [on|off|toggle|get]
+#        ml4w-quickshell-blur statusbar [on|off|toggle|get]
+#        ml4w-quickshell-blur link [on|off|get]
+#        ml4w-quickshell-blur apply
 
-settings="$HOME/.config/ml4w/settings/quickshell-blur"
-current=$(tr -d "[:space:]" 2>/dev/null <"$settings")
-[ "$current" = off ] || current=on
+dir="$HOME/.config/ml4w/settings"
+global_file="$dir/quickshell-blur"
+sb_file="$dir/quickshell-statusbar-blur"
+link_file="$dir/quickshell-statusbar-linked"
 
+# read_state <file>: on/off, missing or invalid = on
+read_state() {
+    local v
+    v=$(tr -d "[:space:]" 2>/dev/null <"$1")
+    [ "$v" = off ] && echo off || echo on
+}
+
+usage() {
+    echo "Usage: $(basename "$0") [statusbar] [on|off|toggle|get] | link [on|off|get] | apply" >&2
+    exit 1
+}
+
+# Push the current state into Hyprland: the global rule, and the status bar
+# rule (global state while linked, its own otherwise).
+apply() {
+    local global sb
+    global=$(read_state "$global_file")
+    if [ "$(read_state "$link_file")" = on ]; then
+        sb=$global
+    else
+        sb=$(read_state "$sb_file")
+    fi
+    hyprctl eval "set_quickshell_blur('$global')" >/dev/null
+    hyprctl eval "set_statusbar_blur('$sb')" >/dev/null
+}
+
+case "$1" in
+    apply)
+        apply
+        exit 0
+        ;;
+    link)
+        case "$2" in
+            get) read_state "$link_file"; exit 0 ;;
+            on) echo on >"$link_file" ;;
+            off)
+                # Start the status bar's own blur from the global state.
+                read_state "$global_file" >"$sb_file"
+                echo off >"$link_file"
+                ;;
+            *) usage ;;
+        esac
+        apply
+        exit 0
+        ;;
+    statusbar)
+        file=$sb_file
+        shift
+        ;;
+    *)
+        file=$global_file
+        ;;
+esac
+
+current=$(read_state "$file")
 case "$1" in
     get) echo "$current"; exit 0 ;;
     on | off) state=$1 ;;
     toggle | "") [ "$current" = on ] && state=off || state=on ;;
-    *) echo "Usage: $(basename "$0") [on|off|toggle|get]" >&2; exit 1 ;;
+    *) usage ;;
 esac
 
-echo "$state" >"$settings"
-hyprctl eval "set_quickshell_blur('$state')" >/dev/null
+echo "$state" >"$file"
+apply

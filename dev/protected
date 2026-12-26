@@ -4,3 +4,6 @@ monitors.lua
 quickshell-opacity
 quickshell-blur
 quickshell-transparent-border
+quickshell-statusbar-linked
+quickshell-statusbar-opacity
+quickshell-statusbar-blur

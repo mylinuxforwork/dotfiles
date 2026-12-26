@@ -13,6 +13,10 @@ PanelWindow {
 
     // --- WAYLAND CONFIGURATION ---
     WlrLayershell.layer: WlrLayer.Top
+    // Own layer namespace so Hyprland can blur the status bar independently of
+    // the other Quickshell surfaces (rule "ml4w-statusbar-blur" in
+    // hypr/conf/ml4w.lua, switched by ml4w-quickshell-blur).
+    WlrLayershell.namespace: "ml4w-statusbar"
     // Keyboard focus is owned by the HyprlandFocusGrab below (the same primitive
     // the Calendar/Power popups use), not by the layer-shell focus mode. A
     // WlrKeyboardFocus.Exclusive grab held the keyboard until Escape and left
@@ -967,7 +971,7 @@ PanelWindow {
         RectangularShadow {
             // Hidden while blur is on: the blur would end in a hard edge
             // around the panel (see Theme.blurEnabled).
-            visible: !Theme.blurEnabled
+            visible: !Theme.statusbarBlurEnabled
             anchors.fill: pillBg
             radius: pillBg.radius
             blur: 15
@@ -975,26 +979,23 @@ PanelWindow {
         }
 
         // Background: fill + gradient border, each with its own opacity
-        // (PanelBackground). The global Opacity slider (Theme.backgroundOpacity,
-        // sidebar > Appearance) overrides opacity.expanded when it is set; the
+        // (PanelBackground). The Opacity slider (Theme.statusbarOpacity: the
+        // global value, or the status bar's own when unlinked in sidebar >
+        // Appearance) overrides opacity.expanded when it is set; the
         // collapsed pill keeps its configured ratio to the expanded one. The
         // border follows the fill or stays at 80% (Transparent Border switch).
         PanelBackground {
             id: pillBg
             anchors.fill: parent
-            // The full-width bar keeps only its bottom border: the top, left
-            // and right border strips are pushed just past the screen edges.
-            anchors.topMargin: root.fullWidth ? -borderWidth : 0
-            anchors.leftMargin: root.fullWidth ? -borderWidth : 0
-            anchors.rightMargin: root.fullWidth ? -borderWidth : 0
+            // The full-width bar has no border and no rounded corners.
             radius: root.fullWidth ? 0 : root.settings.pill.radius
-            borderWidth: root.settings.border.width
+            borderWidth: root.fullWidth ? 0 : root.settings.border.width
             fillOpacity: {
                 let exp = root.settings.opacity.expanded
                 let col = root.settings.opacity.collapsed
-                if (Theme.backgroundOpacity < 0)
+                if (Theme.statusbarOpacity < 0)
                     return pill.expanded ? exp : col
-                let g = Theme.backgroundOpacity / 100
+                let g = Theme.statusbarOpacity / 100
                 return pill.expanded ? g : (exp > 0 ? g * col / exp : g)
             }
             Behavior on fillOpacity {
