@@ -86,6 +86,11 @@
 			"value":true
 		},
 		{
+			"title":"Workspace",
+			"source":".config/hypr/conf/workspace.lua",
+			"value":true
+		},
+		{
 			"title":"Workspaces",
 			"source":".config/hypr/workspaces.lua",
 			"value":true
