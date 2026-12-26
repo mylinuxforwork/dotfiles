@@ -155,6 +155,14 @@ QtObject {
         onLoadFailed: root.blurEnabled = true
     }
 
+    // --- STATUS BAR LAYOUT ---
+    // True while a Quickshell status bar is shown in full-width mode (set by
+    // StatusbarWindow). The sidebar and wallpaper selector move their panel
+    // down by statusbarFullWidthOffset then, so they do not cover the bar.
+    // Runtime state only, not persisted.
+    property bool statusbarFullWidth: false
+    readonly property int statusbarFullWidthOffset: 36
+
     // --- STATUS BAR OPACITY / BLUR ---
     // The status bar (and the calendar panel it carries) can have its own
     // background opacity and blur. By default it is linked to the global
