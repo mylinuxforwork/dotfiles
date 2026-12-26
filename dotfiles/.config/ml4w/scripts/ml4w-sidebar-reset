@@ -1,0 +1,67 @@
+#!/usr/bin/env bash
+# Reset the settings of one sidebar section to the ML4W defaults.
+# Called by the reset buttons in the sidebar's section headers. Only values
+# that differ from the default are changed, using the same commands the
+# sidebar switches run, so a reset is safe to repeat.
+#
+# Usage: ml4w-sidebar-reset appearance|widgets|system
+#
+#   appearance  Opacity (each surface's own default), Blur on,
+#               Transparent Border on
+#   widgets     Status bar engine Quickshell, status bar on, mode Expanded,
+#               autohide off, status bar opacity/blur linked, dock on
+#   system      Launcher Walker, window mode Tiling, Gamemode off,
+#               Hypridle running, Fastfetch shown
+
+settings="$HOME/.config/ml4w/settings"
+scripts="$HOME/.config/ml4w/scripts"
+
+# Read a one-word settings file, trimmed; empty when missing.
+read_setting() {
+    tr -d "[:space:]" 2>/dev/null <"$settings/$1"
+}
+
+reset_appearance() {
+    # A missing file means "default" for all three (see CustomTheme/Theme.qml).
+    rm -f "$settings/quickshell-opacity" \
+        "$settings/quickshell-blur" \
+        "$settings/quickshell-transparent-border"
+    bash "$scripts/ml4w-quickshell-blur" apply
+}
+
+reset_widgets() {
+    # Status bar engine: Quickshell (as shipped in ml4w/settings/statusbar).
+    if [ "$(read_setting statusbar)" != quickshell ]; then
+        echo quickshell >"$settings/statusbar"
+        touch "$settings/waybar-disabled"
+        "$HOME/.config/waybar/launch.sh"
+    fi
+    # Status bar on, mode Expanded, autohide off. The bar owns its file.
+    qs ipc call statusbar enable
+    qs ipc call statusbar setMode expanded
+    qs ipc call statusbar autohideOff
+    # Status bar opacity/blur linked to the global values again.
+    rm -f "$settings/quickshell-statusbar-linked" \
+        "$settings/quickshell-statusbar-opacity" \
+        "$settings/quickshell-statusbar-blur"
+    bash "$scripts/ml4w-quickshell-blur" apply
+    # Dock on.
+    command -v ml4w-dock >/dev/null && ml4w-dock enable
+}
+
+reset_system() {
+    [ "$(read_setting launcher)" = walker ] || echo walker >"$settings/launcher"
+    [ "$(read_setting window-mode)" = floating ] && bash "$scripts/ml4w-window-mode" tiling
+    [ -f "$settings/gamemode-enabled" ] && bash "$HOME/.config/hypr/scripts/gamemode.sh"
+    # Detached, so hypridle outlives this script (and the sidebar's process).
+    pgrep -x hypridle >/dev/null || setsid -f hypridle >/dev/null 2>&1
+    rm -f "$settings/hide-fastfetch"
+}
+
+case "$1" in
+    appearance) reset_appearance ;;
+    widgets) reset_widgets ;;
+    system) reset_system ;;
+    *) echo "Usage: $(basename "$0") appearance|widgets|system" >&2; exit 1 ;;
+esac
+exit 0

@@ -61,6 +61,33 @@ PanelWindow {
 
     // --- ANIMATION LOGIC ---
     property bool isOpen: false
+
+    // --- SECTION RESET ---
+    // The reset buttons in the Appearance / Widgets / System headers run
+    // ml4w-sidebar-reset <section>. The switches read their state through
+    // Processes and Timers bound to `isOpen && !resetting`, so pulsing
+    // `resetting` while the script runs makes them all re-read the reset
+    // values when it finishes.
+    property bool resetting: false
+    property string resetSection: ""
+
+    function runSectionReset(section) {
+        if (root.resetting)
+            return
+        root.resetSection = section
+        root.resetting = true
+        resetProc.command = ["bash", Quickshell.env("HOME") + "/.config/ml4w/scripts/ml4w-sidebar-reset", section]
+        resetProc.running = true
+    }
+
+    Process {
+        id: resetProc
+        onExited: (code) => {
+            console.log("Sidebar reset " + root.resetSection + " finished: " + code)
+            root.resetting = false
+            root.resetSection = ""
+        }
+    }
     visible: isOpen || slideAnim.running
 
     margins { right: root.currentMargin }
@@ -552,7 +579,7 @@ PanelWindow {
                                 Timer {
                                     interval: 1000
                                     repeat: true
-                                    running: root.isOpen
+                                    running: root.isOpen && !root.resetting
                                     triggeredOnStart: true
                                     onTriggered: hyprsunsetStateProc.running = true
                                 }
@@ -580,6 +607,9 @@ PanelWindow {
                         // --- APPEARANCE ---
                         SectionHeader {
                             title: "Appearance"
+                            resettable: true
+                            resetting: root.resetSection === "appearance"
+                            onResetRequested: root.runSectionReset("appearance")
                             expanded: root.appearanceExpanded
                             onExpandedChanged: root.appearanceExpanded = expanded
                         }
@@ -753,118 +783,6 @@ PanelWindow {
                                 }
                                 Item { implicitWidth: 28 }
                             }
-
-                            // --- STATUS BAR OPACITY / BLUR ---
-                            // Linked (default): the Status Bar slider and switch
-                            // mirror Opacity and Blur above, and moving them moves
-                            // the global values. Unlinked: the status bar (with its
-                            // calendar panel) keeps its own opacity and blur. See
-                            // the STATUS BAR section in CustomTheme/Theme.qml.
-                            RowLayout {
-                                Layout.fillWidth: true
-                                Text { text: "Link Status Bar"; color: Theme.primary; font.family: Theme.fontFamily; font.pixelSize: 16 }
-                                Item { Layout.fillWidth: true }
-                                ML4WSwitch {
-                                    checked: Theme.statusbarLinked
-                                    onClicked: {
-                                        Theme.saveStatusbarLinked(checked)
-                                        checked = Qt.binding(() => Theme.statusbarLinked)
-                                    }
-                                }
-                                Item { implicitWidth: 28 }
-                            }
-
-                            RowLayout {
-                                Layout.fillWidth: true
-                                spacing: 15
-                                Text { text: "Status Bar Opacity"; color: Theme.primary; font.family: Theme.fontFamily; font.pixelSize: 16 }
-                                Slider {
-                                    id: statusbarOpacitySlider
-                                    Layout.fillWidth: true
-                                    from: 0
-                                    to: 100
-                                    stepSize: 1
-                                    value: Theme.statusbarOpacity >= 0 ? Theme.statusbarOpacity : 50
-                                    onMoved: {
-                                        if (Theme.statusbarLinked)
-                                            Theme.backgroundOpacity = Math.round(value)
-                                        else
-                                            Theme.statusbarOwnOpacity = Math.round(value)
-                                    }
-                                    onPressedChanged: {
-                                        if (pressed)
-                                            return
-                                        if (Theme.statusbarLinked)
-                                            Theme.saveBackgroundOpacity(value)
-                                        else
-                                            Theme.saveStatusbarOpacity(value)
-                                        value = Qt.binding(() => Theme.statusbarOpacity >= 0 ? Theme.statusbarOpacity : 50)
-                                    }
-
-                                    background: Rectangle {
-                                        x: statusbarOpacitySlider.leftPadding
-                                        y: statusbarOpacitySlider.topPadding + statusbarOpacitySlider.availableHeight / 2 - height / 2
-                                        implicitWidth: 120
-                                        implicitHeight: 6
-                                        width: statusbarOpacitySlider.availableWidth
-                                        height: implicitHeight
-                                        radius: 3
-                                        color: Theme.background
-                                        border.color: Theme.primary
-                                        border.width: 1
-
-                                        Rectangle {
-                                            width: statusbarOpacitySlider.visualPosition * parent.width
-                                            height: parent.height
-                                            color: Theme.primary
-                                            radius: 3
-                                        }
-                                    }
-
-                                    handle: Rectangle {
-                                        x: statusbarOpacitySlider.leftPadding + statusbarOpacitySlider.visualPosition * (statusbarOpacitySlider.availableWidth - width)
-                                        y: statusbarOpacitySlider.topPadding + statusbarOpacitySlider.availableHeight / 2 - height / 2
-                                        implicitWidth: 16
-                                        implicitHeight: 16
-                                        radius: 8
-                                        color: statusbarOpacitySlider.pressed ? Theme.background : Theme.primary
-                                        border.color: Theme.primary
-                                        border.width: 1
-                                    }
-                                }
-                                Text {
-                                    text: Math.round(statusbarOpacitySlider.value) + "%"
-                                    color: Theme.primary
-                                    font.family: "monospace"
-                                    font.pixelSize: 14
-                                    Layout.preferredWidth: 40
-                                    horizontalAlignment: Text.AlignRight
-                                }
-                            }
-
-                            RowLayout {
-                                Layout.fillWidth: true
-                                Text { text: "Status Bar Blur"; color: Theme.primary; font.family: Theme.fontFamily; font.pixelSize: 16 }
-                                Item { Layout.fillWidth: true }
-                                ML4WSwitch {
-                                    checked: Theme.statusbarBlurEnabled
-                                    onClicked: {
-                                        // Linked: switch the global blur (the status bar
-                                        // follows it). Unlinked: only the status bar's.
-                                        let args = Theme.statusbarLinked
-                                            ? [checked ? "on" : "off"]
-                                            : ["statusbar", checked ? "on" : "off"]
-                                        // Shown at once; the file watchers confirm it.
-                                        if (Theme.statusbarLinked)
-                                            Theme.blurEnabled = checked
-                                        else
-                                            Theme.statusbarOwnBlur = checked
-                                        Quickshell.execDetached(["bash", Quickshell.env("HOME") + "/.config/ml4w/scripts/ml4w-quickshell-blur"].concat(args))
-                                        checked = Qt.binding(() => Theme.statusbarBlurEnabled)
-                                    }
-                                }
-                                Item { implicitWidth: 28 }
-                            }
                         }
                     }
 
@@ -872,6 +790,9 @@ PanelWindow {
 
                     SectionHeader {
                         title: "Widgets"
+                        resettable: true
+                        resetting: root.resetSection === "widgets"
+                        onResetRequested: root.runSectionReset("widgets")
                         expanded: root.widgetsExpanded
                         onExpandedChanged: root.widgetsExpanded = expanded
                     }
@@ -905,7 +826,7 @@ PanelWindow {
                                 // Read the configured engine (defaults to waybar).
                                 Process {
                                     command: ["bash", "-c", "sb=$(tr -d '[:space:]' < ~/.config/ml4w/settings/statusbar 2>/dev/null); [ \"$sb\" = quickshell ] && echo 1 || echo 0"]
-                                    running: root.isOpen
+                                    running: root.isOpen && !root.resetting
                                     stdout: StdioCollector {
                                         onStreamFinished: {
                                             engineSwitch.checked = (this.text.trim() === "1")
@@ -963,7 +884,7 @@ PanelWindow {
                                 Timer {
                                     interval: 1000
                                     repeat: true
-                                    running: root.isOpen
+                                    running: root.isOpen && !root.resetting
                                     triggeredOnStart: true
                                     onTriggered: statusbarStateProc.running = true
                                 }
@@ -1047,7 +968,7 @@ PanelWindow {
                             // false means pill (the file starts out empty).
                             Process {
                                 command: ["bash", "-c", "f=~/.config/ml4w-statusbar/config.json; m=$(grep -o '\"mode\"[[:space:]]*:[[:space:]]*\"[a-z]*\"' \"$f\" 2>/dev/null | head -n1 | sed 's/.*\"\\([a-z]*\\)\"$/\\1/'); if [ -z \"$m\" ]; then grep -q '\"alwaysExpanded\"[[:space:]]*:[[:space:]]*false' \"$f\" 2>/dev/null && m=pill || m=expanded; fi; echo \"$m\""]
-                                running: root.isOpen
+                                running: root.isOpen && !root.resetting
                                 stdout: StdioCollector {
                                     onStreamFinished: {
                                         console.log("Test for Statusbar Mode: " + this.text.trim())
@@ -1139,7 +1060,7 @@ PanelWindow {
                                 Timer {
                                     interval: 1000
                                     repeat: true
-                                    running: root.isOpen
+                                    running: root.isOpen && !root.resetting
                                     triggeredOnStart: true
                                     onTriggered: statusbarAutohideProc.running = true
                                 }
@@ -1153,6 +1074,118 @@ PanelWindow {
                                     : "qs ipc call statusbar autohideOff"
                                     console.log("Statusbar Autohide cmd: " + ipcCmd)
                                     Quickshell.execDetached(["bash", "-c", ipcCmd])
+                                }
+                            }
+                            Item { implicitWidth: 28 }
+                        }
+
+                        // --- STATUS BAR OPACITY / BLUR ---
+                        // Linked (default): the Status Bar slider and switch
+                        // mirror Opacity and Blur in Appearance, and moving them moves
+                        // the global values. Unlinked: the status bar (with its
+                        // calendar panel) keeps its own opacity and blur. See
+                        // the STATUS BAR section in CustomTheme/Theme.qml.
+                        RowLayout {
+                            Layout.fillWidth: true
+                            Text { text: "Link Status Bar"; color: Theme.primary; font.family: Theme.fontFamily; font.pixelSize: 16 }
+                            Item { Layout.fillWidth: true }
+                            ML4WSwitch {
+                                checked: Theme.statusbarLinked
+                                onClicked: {
+                                    Theme.saveStatusbarLinked(checked)
+                                    checked = Qt.binding(() => Theme.statusbarLinked)
+                                }
+                            }
+                            Item { implicitWidth: 28 }
+                        }
+
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: 15
+                            Text { text: "Status Bar Opacity"; color: Theme.primary; font.family: Theme.fontFamily; font.pixelSize: 16 }
+                            Slider {
+                                id: statusbarOpacitySlider
+                                Layout.fillWidth: true
+                                from: 0
+                                to: 100
+                                stepSize: 1
+                                value: Theme.statusbarOpacity >= 0 ? Theme.statusbarOpacity : 50
+                                onMoved: {
+                                    if (Theme.statusbarLinked)
+                                        Theme.backgroundOpacity = Math.round(value)
+                                    else
+                                        Theme.statusbarOwnOpacity = Math.round(value)
+                                }
+                                onPressedChanged: {
+                                    if (pressed)
+                                        return
+                                    if (Theme.statusbarLinked)
+                                        Theme.saveBackgroundOpacity(value)
+                                    else
+                                        Theme.saveStatusbarOpacity(value)
+                                    value = Qt.binding(() => Theme.statusbarOpacity >= 0 ? Theme.statusbarOpacity : 50)
+                                }
+
+                                background: Rectangle {
+                                    x: statusbarOpacitySlider.leftPadding
+                                    y: statusbarOpacitySlider.topPadding + statusbarOpacitySlider.availableHeight / 2 - height / 2
+                                    implicitWidth: 120
+                                    implicitHeight: 6
+                                    width: statusbarOpacitySlider.availableWidth
+                                    height: implicitHeight
+                                    radius: 3
+                                    color: Theme.background
+                                    border.color: Theme.primary
+                                    border.width: 1
+
+                                    Rectangle {
+                                        width: statusbarOpacitySlider.visualPosition * parent.width
+                                        height: parent.height
+                                        color: Theme.primary
+                                        radius: 3
+                                    }
+                                }
+
+                                handle: Rectangle {
+                                    x: statusbarOpacitySlider.leftPadding + statusbarOpacitySlider.visualPosition * (statusbarOpacitySlider.availableWidth - width)
+                                    y: statusbarOpacitySlider.topPadding + statusbarOpacitySlider.availableHeight / 2 - height / 2
+                                    implicitWidth: 16
+                                    implicitHeight: 16
+                                    radius: 8
+                                    color: statusbarOpacitySlider.pressed ? Theme.background : Theme.primary
+                                    border.color: Theme.primary
+                                    border.width: 1
+                                }
+                            }
+                            Text {
+                                text: Math.round(statusbarOpacitySlider.value) + "%"
+                                color: Theme.primary
+                                font.family: "monospace"
+                                font.pixelSize: 14
+                                Layout.preferredWidth: 40
+                                horizontalAlignment: Text.AlignRight
+                            }
+                        }
+
+                        RowLayout {
+                            Layout.fillWidth: true
+                            Text { text: "Status Bar Blur"; color: Theme.primary; font.family: Theme.fontFamily; font.pixelSize: 16 }
+                            Item { Layout.fillWidth: true }
+                            ML4WSwitch {
+                                checked: Theme.statusbarBlurEnabled
+                                onClicked: {
+                                    // Linked: switch the global blur (the status bar
+                                    // follows it). Unlinked: only the status bar's.
+                                    let args = Theme.statusbarLinked
+                                        ? [checked ? "on" : "off"]
+                                        : ["statusbar", checked ? "on" : "off"]
+                                    // Shown at once; the file watchers confirm it.
+                                    if (Theme.statusbarLinked)
+                                        Theme.blurEnabled = checked
+                                    else
+                                        Theme.statusbarOwnBlur = checked
+                                    Quickshell.execDetached(["bash", Quickshell.env("HOME") + "/.config/ml4w/scripts/ml4w-quickshell-blur"].concat(args))
+                                    checked = Qt.binding(() => Theme.statusbarBlurEnabled)
                                 }
                             }
                             Item { implicitWidth: 28 }
@@ -1187,7 +1220,7 @@ PanelWindow {
                                 Timer {
                                     interval: 1000
                                     repeat: true
-                                    running: root.isOpen
+                                    running: root.isOpen && !root.resetting
                                     triggeredOnStart: true
                                     onTriggered: dockStateProc.running = true
                                 }
@@ -1247,6 +1280,9 @@ PanelWindow {
 
                     SectionHeader {
                         title: "System"
+                        resettable: true
+                        resetting: root.resetSection === "system"
+                        onResetRequested: root.runSectionReset("system")
                         expanded: root.systemExpanded
                         onExpandedChanged: root.systemExpanded = expanded
                     }
@@ -1278,7 +1314,7 @@ PanelWindow {
                                 // Read the configured launcher (defaults to rofi).
                                 Process {
                                     command: ["bash", "-c", "l=$(tr -d '[:space:]' < ~/.config/ml4w/settings/launcher 2>/dev/null); [ \"$l\" = walker ] && echo 1 || echo 0"]
-                                    running: root.isOpen
+                                    running: root.isOpen && !root.resetting
                                     stdout: StdioCollector {
                                         onStreamFinished: {
                                             launcherSwitch.checked = (this.text.trim() === "1")
@@ -1319,7 +1355,7 @@ PanelWindow {
                                 property bool ready: false
                                 Process {
                                     command: ["bash", "-c", "m=$(tr -d '[:space:]' < ~/.config/ml4w/settings/window-mode 2>/dev/null); [ \"$m\" = floating ] && echo 1 || echo 0"]
-                                    running: root.isOpen
+                                    running: root.isOpen && !root.resetting
                                     stdout: StdioCollector {
                                         onStreamFinished: {
                                             windowModeSwitch.checked = (this.text.trim() === "1")
@@ -1345,7 +1381,7 @@ PanelWindow {
                                 property bool ready: false
                                 Process {
                                     command: ["bash", "-c", "test -f ~/.config/ml4w/settings/gamemode-enabled && echo 0 || echo 1"]
-                                    running: root.isOpen
+                                    running: root.isOpen && !root.resetting
                                     stdout: StdioCollector {
                                         onStreamFinished: {
                                             console.log("Test for Gamemode: " + this.text.trim())
@@ -1390,7 +1426,7 @@ PanelWindow {
                                 Timer {
                                     interval: 1000
                                     repeat: true
-                                    running: root.isOpen
+                                    running: root.isOpen && !root.resetting
                                     triggeredOnStart: true
                                     onTriggered: hypridleStateProc.running = true
                                 }
@@ -1413,7 +1449,7 @@ PanelWindow {
                                 property bool ready: false
                                 Process {
                                     command: ["bash", "-c", "test -f ~/.config/ml4w/settings/hide-fastfetch && echo 1 || echo 0"]
-                                    running: root.isOpen
+                                    running: root.isOpen && !root.resetting
                                     stdout: StdioCollector {
                                         onStreamFinished: {
                                             console.log("Test for Fastfetch: " + this.text.trim())

@@ -971,7 +971,13 @@ PanelWindow {
         RectangularShadow {
             // Hidden while blur is on: the blur would end in a hard edge
             // around the panel (see Theme.blurEnabled).
-            visible: !Theme.statusbarBlurEnabled
+            visible: !Theme.statusbarBlurEnabled && opacity > 0
+            // The shadow is a filled, blurred rectangle under the whole bar, so
+            // it shows through a translucent fill as a grey background. Fade it
+            // with the fill: full strength at the configured expanded opacity,
+            // gone at 0.
+            opacity: Math.min(1, pillBg.fillOpacity
+                / Math.max(0.01, root.settings.opacity.expanded))
             anchors.fill: pillBg
             radius: pillBg.radius
             blur: 15

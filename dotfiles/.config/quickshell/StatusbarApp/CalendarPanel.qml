@@ -222,7 +222,10 @@ Item {
             // Hidden while blur is on: the blur would end in a hard edge
             // around the panel (see Theme.blurEnabled). The panel lives in the
             // status bar window, so it follows the status bar's blur.
-            visible: !Theme.statusbarBlurEnabled
+            visible: !Theme.statusbarBlurEnabled && opacity > 0
+            // Fades with the fill so a transparent panel shows no grey card
+            // (the shadow is a filled, blurred rectangle under the panel).
+            opacity: Math.min(1, mainBgRect.fillOpacity / 0.95)
             id: shadow
             anchors.fill: mainBgRect
             radius: mainBgRect.radius
