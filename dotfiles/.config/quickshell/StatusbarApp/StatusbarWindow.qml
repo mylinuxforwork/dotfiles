@@ -354,6 +354,14 @@ PanelWindow {
     // module areas remain permanently visible.
     readonly property bool alwaysExpanded: barMode !== "pill"
 
+    // Tell the other windows of this config (sidebar, wallpaper selector) that
+    // a full-width bar is on screen, so they leave room for it.
+    Binding {
+        target: Theme
+        property: "statusbarFullWidth"
+        value: root.fullWidth && root.barEnabled && root.ready
+    }
+
     // Persist the mode into the settings file and apply it. Once bar.mode is
     // in the file a leftover alwaysExpanded flag is ignored.
     function setMode(mode: string): void {

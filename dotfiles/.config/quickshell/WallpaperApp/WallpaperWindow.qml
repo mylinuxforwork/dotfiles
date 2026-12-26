@@ -280,6 +280,8 @@ PanelWindow {
     Item {
         anchors.fill: parent
         anchors.margins: 20
+        // Below a full-width status bar instead of over it.
+        anchors.topMargin: 20 + (Theme.statusbarFullWidth ? Theme.statusbarFullWidthOffset : 0)
 
         RectangularShadow {
             // Hidden while blur is on: the blur would end in a hard edge
