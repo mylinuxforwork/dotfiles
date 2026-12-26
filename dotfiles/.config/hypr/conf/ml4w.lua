@@ -205,12 +205,11 @@ hl.layer_rule({ match = { namespace = "ml4w-powermenu" }, no_anim = true })
 
 -- Quickshell Blur (on|off), set from the sidebar via ml4w-quickshell-blur.
 -- Stored in ~/.config/ml4w/settings/quickshell-blur (missing = on). Blurs
--- what is behind the status bar, sidebar, wallpaper selector, dock (layer
--- namespace "quickshell") and power menu. ignore_alpha keeps the fully
--- transparent parts of the surfaces (e.g. the full-width strip around the
--- status bar) unblurred. The strength follows decoration.blur. Switched at
--- runtime with `hyprctl eval "set_quickshell_blur('on')"`, so no reload is
--- needed.
+-- what is behind the sidebar, wallpaper selector, dock (layer namespace
+-- "quickshell") and power menu; the status bar has its own rule below.
+-- ignore_alpha keeps the fully transparent parts of the surfaces unblurred.
+-- The strength follows decoration.blur. Switched at runtime with
+-- `hyprctl eval "set_quickshell_blur('on')"`, so no reload is needed.
 quickshell_blur_rule = hl.layer_rule({
     name = "ml4w-quickshell-blur",
     match = { namespace = "^(quickshell|ml4w-powermenu)$" },
@@ -222,10 +221,35 @@ function set_quickshell_blur(state)
     quickshell_blur_rule:set_enabled(state ~= "off")
 end
 
-local quickshell_blur_file = io.open(HOME .. "/.config/ml4w/settings/quickshell-blur", "r")
-local quickshell_blur = quickshell_blur_file and quickshell_blur_file:read("*l") or "on"
-if quickshell_blur_file then quickshell_blur_file:close() end
+-- The Quickshell status bar (namespace "ml4w-statusbar") has its own blur
+-- rule. It follows the global state while quickshell-statusbar-linked is on
+-- (the default) and quickshell-statusbar-blur otherwise. Switched at runtime
+-- with `hyprctl eval "set_statusbar_blur('on')"` by ml4w-quickshell-blur.
+statusbar_blur_rule = hl.layer_rule({
+    name = "ml4w-statusbar-blur",
+    match = { namespace = "^ml4w-statusbar$" },
+    blur = true,
+    ignore_alpha = 0.1
+})
+
+function set_statusbar_blur(state)
+    statusbar_blur_rule:set_enabled(state ~= "off")
+end
+
+local function read_setting(name, default)
+    local f = io.open(HOME .. "/.config/ml4w/settings/" .. name, "r")
+    local v = f and f:read("*l") or default
+    if f then f:close() end
+    return (string.gsub(v or default, "%s", ""))
+end
+
+local quickshell_blur = read_setting("quickshell-blur", "on")
 set_quickshell_blur(quickshell_blur)
+if read_setting("quickshell-statusbar-linked", "on") == "off" then
+    set_statusbar_blur(read_setting("quickshell-statusbar-blur", "on"))
+else
+    set_statusbar_blur(quickshell_blur)
+end
 
 -- Wayland variables
 hl.env("OZONE_PLATFORM", "wayland")

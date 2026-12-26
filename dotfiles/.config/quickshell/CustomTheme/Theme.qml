@@ -155,6 +155,84 @@ QtObject {
         onLoadFailed: root.blurEnabled = true
     }
 
+    // --- STATUS BAR OPACITY / BLUR ---
+    // The status bar (and the calendar panel it carries) can have its own
+    // background opacity and blur. By default it is linked to the global
+    // values above; unlinked it uses its own, set from the Status Bar slider
+    // and switch in the sidebar's Appearance section. Stored in
+    //
+    //   ~/.config/ml4w/settings/quickshell-statusbar-linked   "on"/"off", missing = on
+    //   ~/.config/ml4w/settings/quickshell-statusbar-opacity  0-100, missing = -1
+    //   ~/.config/ml4w/settings/quickshell-statusbar-blur     "on"/"off", missing = on
+    //
+    // The linked flag and the blur file are written by ml4w-quickshell-blur,
+    // which also switches the status bar's own Hyprland blur rule
+    // (namespace "ml4w-statusbar", hypr/conf/ml4w.lua).
+    property bool statusbarLinked: true
+    property int statusbarOwnOpacity: -1
+    property bool statusbarOwnBlur: true
+
+    // Effective values for the status bar: -1 = keep its own config defaults.
+    readonly property int statusbarOpacity: root.statusbarLinked
+        ? root.backgroundOpacity : root.statusbarOwnOpacity
+    readonly property bool statusbarBlurEnabled: root.statusbarLinked
+        ? root.blurEnabled : root.statusbarOwnBlur
+
+    // Opacity (0-1) for a surface inside the status bar window: the effective
+    // status bar value when it is set, otherwise the surface's own default.
+    function statusbarSurfaceOpacity(fallback) {
+        return root.statusbarOpacity >= 0 ? root.statusbarOpacity / 100 : fallback;
+    }
+
+    function saveStatusbarOpacity(percent) {
+        let p = Math.max(0, Math.min(100, Math.round(percent)));
+        root.statusbarOwnOpacity = p;
+        statusbarOpacityFile.setText(p + "\n");
+    }
+
+    // Link or unlink the status bar. Unlinking starts the status bar's own
+    // values from the current global ones, so nothing jumps; the script seeds
+    // the blur the same way and re-applies the Hyprland blur rules.
+    function saveStatusbarLinked(on) {
+        if (!on && root.backgroundOpacity >= 0)
+            root.saveStatusbarOpacity(root.backgroundOpacity);
+        if (!on)
+            root.statusbarOwnBlur = root.blurEnabled;
+        root.statusbarLinked = on;
+        Quickshell.execDetached(["bash", Quickshell.env("HOME") + "/.config/ml4w/scripts/ml4w-quickshell-blur", "link", on ? "on" : "off"]);
+    }
+
+    property var statusbarLinkedFile: FileView {
+        path: Quickshell.env("HOME") + "/.config/ml4w/settings/quickshell-statusbar-linked"
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: root.statusbarLinked = text().trim() !== "off"
+        onLoadFailed: root.statusbarLinked = true
+    }
+
+    property var statusbarOpacityFile: FileView {
+        id: statusbarOpacityFile
+        path: Quickshell.env("HOME") + "/.config/ml4w/settings/quickshell-statusbar-opacity"
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: {
+            let v = parseInt(text().trim());
+            root.statusbarOwnOpacity = isNaN(v) ? -1 : Math.max(0, Math.min(100, v));
+        }
+        onLoadFailed: root.statusbarOwnOpacity = -1
+    }
+
+    property var statusbarBlurFile: FileView {
+        path: Quickshell.env("HOME") + "/.config/ml4w/settings/quickshell-statusbar-blur"
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: root.statusbarOwnBlur = text().trim() !== "off"
+        onLoadFailed: root.statusbarOwnBlur = true
+    }
+
     // --- TRANSPARENT BORDER ---
     // Whether the border of the Quickshell surfaces follows the background
     // opacity (on, the default) or stays at fixedBorderOpacity (off). Set from
