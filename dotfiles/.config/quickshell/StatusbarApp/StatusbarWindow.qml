@@ -70,12 +70,13 @@ PanelWindow {
     // The file is merged over the built-in defaults, so a partial or entirely
     // empty file still leaves every value defined — which is what lets the user
     // edit it by hand and only write down what they want to change. Everything
-    // the bar writes itself (enabled, alwaysExpanded, autohide) goes into the
+    // the bar writes itself (enabled, mode, autohide) goes into the
     // same file. StatusbarApp/config.json documents these defaults and must be
     // kept in sync with them.
     readonly property var defaultSettings: ({
         "bar":    { "height": 40, "reservedHeight": 72, "enabled": true,
-                    "alwaysExpanded": true, "autohide": false, "hideDelay": 400 },
+                    "mode": "expanded", "alwaysExpanded": true,
+                    "autohide": false, "hideDelay": 400 },
         "pill":   { "collapsedWidth": 0, "expandedWidth": 680, "radius": 12, "animationDuration": 350 },
         "modules":{ "left": ["terminal", "workspaces", "clipboard"],
                     "center": ["launcher", "clock", "swaync"],
@@ -207,7 +208,21 @@ PanelWindow {
     // refreshed yet.
     function applySettings(text): void {
         let merged = JSON.parse(JSON.stringify(root.defaultSettings))
-        mergeSettings(merged, (text !== undefined) ? text : settingsFile.text())
+        let src = (text !== undefined) ? text : settingsFile.text()
+        mergeSettings(merged, src)
+        // bar.mode supersedes the older alwaysExpanded flag. A file written
+        // before the mode existed only carries alwaysExpanded, so derive the
+        // mode from it there instead of silently using the default.
+        let parsed = parseSettings(src)
+        let hasMode = parsed !== undefined && parsed.bar !== undefined
+            && parsed.bar.mode !== undefined
+        if (!hasMode)
+            merged.bar.mode = merged.bar.alwaysExpanded ? "expanded" : "pill"
+        if (["pill", "expanded", "fullwidth"].indexOf(merged.bar.mode) < 0) {
+            console.warn("statusbar settings: unknown bar.mode \"" + merged.bar.mode
+                + "\", falling back to \"expanded\"")
+            merged.bar.mode = "expanded"
+        }
         root.settings = merged
     }
 
@@ -244,6 +259,34 @@ PanelWindow {
         return updated
     }
 
+    // Persist a bar.<key> string into the settings file and return the updated
+    // text. Same strategy as persistBarFlag: regex replace when the key is
+    // present, JSON rewrite otherwise, never overwrite an unparseable file.
+    function persistBarString(key, value): string {
+        let src = settingsFile.text()
+        let re = new RegExp('("' + key + '"\\s*:\\s*)"[^"]*"')
+        let updated
+        if (re.test(src)) {
+            updated = src.replace(re, "$1" + JSON.stringify(value))
+        } else {
+            let obj = root.parseSettings(src)
+            if (obj === undefined && src && src.trim() !== "") {
+                console.warn("statusbar settings: the settings file is not"
+                    + " valid"
+                    + " JSON; leaving it untouched instead of overwriting.")
+                return src
+            }
+            if (typeof obj !== "object" || obj === null)
+                obj = {}
+            if (obj.bar === undefined)
+                obj.bar = {}
+            obj.bar[key] = value
+            updated = JSON.stringify(obj, null, 4) + "\n"
+        }
+        settingsFile.setText(updated)
+        return updated
+    }
+
     property int barHeight: settings.bar.height
     // Constant vertical space reserved for the bar (windows tile below this).
     property int reservedHeight: settings.bar.reservedHeight
@@ -268,7 +311,12 @@ PanelWindow {
     // edge and the gap below the pill matches the one above it. An autohiding
     // bar reserves nothing: it floats over the windows and slides in on demand.
     readonly property int windowGap: 16
-    exclusiveZone: (barEnabled && !autohide) ? reservedHeight - windowGap : 0
+    //
+    // The full-width bar sits flush at the top edge, so it reserves exactly its
+    // own height; Hyprland's gaps_out then puts the usual gap below it.
+    exclusiveZone: (barEnabled && !autohide)
+        ? (fullWidth ? barHeight : reservedHeight - windowGap)
+        : 0
 
     // Persist the enabled state into the settings file and apply it.
     // applySettings re-parses the
@@ -284,16 +332,32 @@ PanelWindow {
     // focus grab is released because the user interacted with another window.
     property bool barExpanded: false
 
-    // When set in config.json the pill never collapses: it stays in its
-    // expanded (full-width) state independent of hover or the IPC toggle. This
-    // is purely visual — unlike barExpanded it does not grab the keyboard — so
-    // the left/right module areas remain permanently visible.
-    property bool alwaysExpanded: settings.bar.alwaysExpanded
+    // --- BAR MODE ---
+    // bar.mode in config.json selects the layout:
+    //   "pill"      — centered pill, collapsed to the center modules and
+    //                 expanded on hover / SUPER + SPACE
+    //   "expanded"  — the same pill, permanently expanded
+    //   "fullwidth" — an edge-to-edge strip across the top of the monitor,
+    //                 no gap around it and no rounded corners
+    // Switched from the SidebarApp and via "qs ipc call statusbar setMode <m>".
+    readonly property var barModes: ["pill", "expanded", "fullwidth"]
+    readonly property string barMode: settings.bar.mode
+    readonly property bool fullWidth: barMode === "fullwidth"
 
-    // Persist the alwaysExpanded state into the settings file and apply it.
-    // Mirrors setEnabled.
-    function setAlwaysExpanded(on: bool): void {
-        applySettings(persistBarFlag("alwaysExpanded", on))
+    // The pill never collapses in the expanded and full-width modes: it stays
+    // expanded independent of hover or the IPC toggle. This is purely visual —
+    // unlike barExpanded it does not grab the keyboard — so the left/right
+    // module areas remain permanently visible.
+    readonly property bool alwaysExpanded: barMode !== "pill"
+
+    // Persist the mode into the settings file and apply it. Once bar.mode is
+    // in the file a leftover alwaysExpanded flag is ignored.
+    function setMode(mode: string): void {
+        if (barModes.indexOf(mode) < 0) {
+            console.warn("statusbar: unknown mode \"" + mode + "\"")
+            return
+        }
+        applySettings(persistBarString("mode", mode))
     }
 
     // --- AUTOHIDE ---
@@ -648,10 +712,13 @@ PanelWindow {
         // subcommand of "qs ipc" and would never reach the function.
         function enable(): void { root.setEnabled(true) }
         function disable(): void { root.setEnabled(false) }
-        // Persist and apply the alwaysExpanded (permanently expanded) mode,
-        // toggled from the SidebarApp switch.
-        function alwaysExpand(): void { root.setAlwaysExpanded(true) }
-        function autoCollapse(): void { root.setAlwaysExpanded(false) }
+        // Persist and apply the bar mode: pill, expanded or fullwidth.
+        // Switched from the SidebarApp.
+        function setMode(mode: string): void { root.setMode(mode) }
+        function getMode(): string { return root.barMode }
+        // Older names, kept for scripts/keybindings that still call them.
+        function alwaysExpand(): void { root.setMode("expanded") }
+        function autoCollapse(): void { root.setMode("pill") }
         // Persist and apply the autohide mode, toggled from the SidebarApp
         // switch and from the ml4w-toggle-statusbar-autohide script.
         function autohideOn(): void { root.setAutohide(true) }
@@ -802,8 +869,10 @@ PanelWindow {
 
         // Offset that centers the pill within the reserved band; the window is
         // taller than the band (to fit the shadow / expanded pill).
-        readonly property real revealedOffset:
-            (root.reservedHeight / 2) - (root.implicitHeight / 2)
+        // The full-width bar is flush with the top edge instead.
+        readonly property real revealedOffset: root.fullWidth
+            ? (height / 2) - (root.implicitHeight / 2)
+            : (root.reservedHeight / 2) - (root.implicitHeight / 2)
         // Offset that leaves only a 3px sliver of the pill at the top of the
         // screen, i.e. slid fully out of view.
         readonly property real hiddenOffset:
@@ -851,8 +920,10 @@ PanelWindow {
         property real expandedWidth: Math.max(
             root.settings.pill.expandedWidth, contentWidth)
 
-        width: expanded ? expandedWidth : collapsedWidth
-        height: expanded ? root.barHeight + 10 : root.barHeight
+        width: root.fullWidth ? root.width
+            : expanded ? expandedWidth : collapsedWidth
+        height: root.fullWidth ? root.barHeight
+            : expanded ? root.barHeight + 10 : root.barHeight
 
         Behavior on width {
             NumberAnimation {
@@ -911,7 +982,12 @@ PanelWindow {
         PanelBackground {
             id: pillBg
             anchors.fill: parent
-            radius: root.settings.pill.radius
+            // The full-width bar keeps only its bottom border: the top, left
+            // and right border strips are pushed just past the screen edges.
+            anchors.topMargin: root.fullWidth ? -borderWidth : 0
+            anchors.leftMargin: root.fullWidth ? -borderWidth : 0
+            anchors.rightMargin: root.fullWidth ? -borderWidth : 0
+            radius: root.fullWidth ? 0 : root.settings.pill.radius
             borderWidth: root.settings.border.width
             fillOpacity: {
                 let exp = root.settings.opacity.expanded

@@ -8,7 +8,14 @@ StatusbarWindow.qml). The statusbar itself reads a single file:
 
 It is created empty on first start and merged over
 the built-in defaults below, so it only needs to carry the values you want to
-change. The statusbar writes enabled / alwaysExpanded / autohide back into it.
+change. The statusbar writes enabled / mode / autohide back into it.
+
+bar.mode is one of:
+  "pill"      centered pill, expands on hover or SUPER + SPACE
+  "expanded"  centered pill, always expanded
+  "fullwidth" edge-to-edge bar across the top of the monitor, no gap around it
+bar.alwaysExpanded is the older flag the mode replaced; it is only read when
+bar.mode is absent (true -> "expanded", false -> "pill").
 
 The global Opacity slider in the sidebar (Appearance) is stored separately in
 ~/.config/ml4w/settings/quickshell-opacity (0-100). When set, it overrides
@@ -24,6 +31,7 @@ The time stays live. Leave empty to show the current date.
         "height": 40,
         "reservedHeight": 72,
         "enabled": true,
+        "mode": "expanded",
         "alwaysExpanded": true,
         "autohide": false,
         "hideDelay": 400

@@ -921,40 +921,81 @@ PanelWindow {
                             }
                         }
 
-                        // --- STATUSBAR ALWAYS EXPANDED (Quickshell) ---
+                        // --- STATUSBAR MODE (Quickshell) ---
+                        // Pill / Expanded / Full Width, stored as bar.mode in the
+                        // statusbar's settings file. Built from plain items rather
+                        // than a new inline component: adding one breaks
+                        // Quickshell's hot reload until a full restart.
                         RowLayout {
+                            id: statusbarModeRow
                             Layout.fillWidth: true
-                            Text { text: "Statusbar Expanded"; color: Theme.primary; font.family: Theme.fontFamily; font.pixelSize: 16 }
-                            Item { Layout.fillWidth: true }
-                            ML4WSwitch {
-                                id: statusbarExpandedSwitch
-                                property bool ready: false
-                                // Read the current state from the "alwaysExpanded" flag
-                                // in the statusbar's settings file. The test is for the
-                                // flag being *false* so a missing file or flag counts as
-                                // on, matching the statusbar's own default — the file
-                                // starts out empty and only carries what was changed.
-                                Process {
-                                    command: ["bash", "-c", "grep -q '\"alwaysExpanded\"[[:space:]]*:[[:space:]]*false' ~/.config/ml4w-statusbar/config.json 2>/dev/null && echo 0 || echo 1"]
-                                    running: root.isOpen
-                                    stdout: StdioCollector {
-                                        onStreamFinished: {
-                                            console.log("Test for Statusbar Expanded: " + this.text.trim())
-                                            statusbarExpandedSwitch.checked = (this.text.trim() === "1")
-                                            statusbarExpandedSwitch.ready = true
-                                        }
+                            property string mode: "expanded"
+                            property bool ready: false
+                            // Read bar.mode from the settings file. When it is
+                            // absent fall back the way the statusbar does: the
+                            // older alwaysExpanded flag, where only an explicit
+                            // false means pill (the file starts out empty).
+                            Process {
+                                command: ["bash", "-c", "f=~/.config/ml4w-statusbar/config.json; m=$(grep -o '\"mode\"[[:space:]]*:[[:space:]]*\"[a-z]*\"' \"$f\" 2>/dev/null | head -n1 | sed 's/.*\"\\([a-z]*\\)\"$/\\1/'); if [ -z \"$m\" ]; then grep -q '\"alwaysExpanded\"[[:space:]]*:[[:space:]]*false' \"$f\" 2>/dev/null && m=pill || m=expanded; fi; echo \"$m\""]
+                                running: root.isOpen
+                                stdout: StdioCollector {
+                                    onStreamFinished: {
+                                        console.log("Test for Statusbar Mode: " + this.text.trim())
+                                        statusbarModeRow.mode = this.text.trim()
+                                        statusbarModeRow.ready = true
                                     }
                                 }
-                                onClicked: {
-                                    if (!ready) return;
-                                    // The statusbar owns the file write; just tell it
-                                    // the new state via IPC. `checked` already
-                                    // reflects the post-click position.
-                                    let ipcCmd = checked
-                                    ? "qs ipc call statusbar alwaysExpand"
-                                    : "qs ipc call statusbar autoCollapse"
-                                    console.log("Statusbar Expanded cmd: " + ipcCmd)
-                                    Quickshell.execDetached(["bash", "-c", ipcCmd])
+                            }
+                            Text { text: "Statusbar Mode"; color: Theme.primary; font.family: Theme.fontFamily; font.pixelSize: 16 }
+                            Item { Layout.fillWidth: true }
+                            Rectangle {
+                                Layout.alignment: Qt.AlignVCenter
+                                implicitWidth: modeButtons.implicitWidth + 4
+                                implicitHeight: 26
+                                radius: 13
+                                color: "transparent"
+                                border.color: Theme.primary
+                                border.width: 1
+                                Row {
+                                    id: modeButtons
+                                    anchors.centerIn: parent
+                                    spacing: 0
+                                    Repeater {
+                                        model: [
+                                            { "mode": "pill", "label": "Pill" },
+                                            { "mode": "expanded", "label": "Expanded" },
+                                            { "mode": "fullwidth", "label": "Full" }
+                                        ]
+                                        Rectangle {
+                                            required property var modelData
+                                            readonly property bool active: statusbarModeRow.mode === modelData.mode
+                                            width: modeLabel.implicitWidth + 16
+                                            height: 22
+                                            radius: 11
+                                            color: active ? Theme.primary : "transparent"
+                                            Behavior on color { ColorAnimation { duration: 150 } }
+                                            Text {
+                                                id: modeLabel
+                                                anchors.centerIn: parent
+                                                text: modelData.label
+                                                font.family: Theme.fontFamily
+                                                font.pixelSize: 12
+                                                color: parent.active ? Theme.background : Theme.primary
+                                            }
+                                            MouseArea {
+                                                anchors.fill: parent
+                                                cursorShape: Qt.PointingHandCursor
+                                                onClicked: {
+                                                    if (!statusbarModeRow.ready || parent.active) return;
+                                                    statusbarModeRow.mode = modelData.mode
+                                                    // The statusbar owns the file write.
+                                                    let ipcCmd = "qs ipc call statusbar setMode " + modelData.mode
+                                                    console.log("Statusbar Mode cmd: " + ipcCmd)
+                                                    Quickshell.execDetached(["bash", "-c", ipcCmd])
+                                                }
+                                            }
+                                        }
+                                    }
                                 }
                             }
                             Item { implicitWidth: 28 }
