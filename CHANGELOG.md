@@ -2,6 +2,10 @@ Version 2.18
 --------------------------------------------------------
 - New alias `start-ml4wos` for bash and zsh to start the ML4W OS (Hyprland) from the terminal
 - New default file manager Luciole. Will be installed only during new installations. For updates install Luciole manually as described here: https://github.com/noctalia-dev/luciole
+- Add "Statusbar Mode" selector to the Widgets section of the sidebar (replaces the "Statusbar Expanded" switch): Pill (expands on hover), Expanded (default) or Full Width, a new edge-to-edge bar across the top of the monitor without gap, border or rounded corners. Saved as "mode" in the "bar" section of ~/.config/ml4w-statusbar/config.json and can also be changed with "qs ipc call statusbar setMode pill|expanded|fullwidth". An existing "alwaysExpanded" setting is still respected while "mode" is not set
+- Add "Link Status Bar", "Status Bar Opacity" and "Status Bar Blur" to the Widgets section of the sidebar. Linked (default), the status bar follows the Opacity and Blur settings of the Appearance section. Unlinked, the status bar and its calendar get their own opacity and blur. Saved to ~/.config/ml4w/settings/quickshell-statusbar-linked, quickshell-statusbar-opacity and quickshell-statusbar-blur. ~/.config/ml4w/scripts/ml4w-quickshell-blur has the new options "statusbar on|off|toggle|get" and "link on|off|get". The status bar now uses its own layer namespace "ml4w-statusbar" (custom Hyprland layer rules for the status bar must use it instead of "quickshell")
+- The drop shadow of the status bar and calendar now fades with the background opacity, so a fully transparent status bar shows no grey background when blur is off
+- Add reset buttons to the Appearance, Widgets and System sections of the sidebar (left of the collapse arrow) to set the values of the section back to the defaults. Click twice to confirm. Can also be run with ~/.config/ml4w/scripts/ml4w-sidebar-reset appearance|widgets|system
 
 Version 2.17.1
 --------------------------------------------------------
