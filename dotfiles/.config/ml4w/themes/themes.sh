@@ -5,12 +5,12 @@ SCRIPT_DIR="$(dirname "$(realpath "$0")")"
 # -----------------------------------------------------
 # Themes
 # -----------------------------------------------------
-if command -v walker > /dev/null 2>&1; then
-    # Walker installed
+if [ -x "$HOME/.local/bin/ml4w-launcher" ]; then
+    # ML4W Launcher installed
     THEME_OPTIONS=$(find "$SCRIPT_DIR" -maxdepth 1 -mindepth 1 -type d | awk -F/ '{ print $NF }')
 else
-    # Walker not installed
-    THEME_OPTIONS=$(find "$SCRIPT_DIR" -maxdepth 1 -mindepth 1 -type d -not -name "*walker*" | awk -F/ '{ print $NF }')
+    # ML4W Launcher not installed
+    THEME_OPTIONS=$(find "$SCRIPT_DIR" -maxdepth 1 -mindepth 1 -type d -not -name "*quickshell*" | awk -F/ '{ print $NF }')
 fi
 # -----------------------------------------------------
 # Start Launcher

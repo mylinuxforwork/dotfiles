@@ -6,35 +6,29 @@
 #  \____|_|_| .__/|_| |_|_|___/\__|
 #           |_|
 #
-# -----------------------------------------------------
-# Load Launcher
-# -----------------------------------------------------
-launcher=$($HOME/.config/ml4w/scripts/ml4w-launcher which)
-if [ "$launcher" == "walker" ]; then
-    # The walker history is kept by elephant, not cliphist. Deleting a single
-    # entry is done inside walker (CTRL + D, shown in the keybind hints).
-    case $1 in
-        w)
-            elephant activate "clipboard;;remove_all;;"
-        ;;
-        *)
-            walker -t ml4w -m clipboard -H
-        ;;
-    esac
-else
-    case $1 in
-        d)
-            selected=$(cliphist list | $HOME/.config/ml4w/scripts/ml4w-launcher dmenu -c ~/.config/rofi/config-cliphist.rasi)
-            [ -z "$selected" ] && exit 0
-            echo "$selected" | cliphist delete
-        ;;
-        w)
-            cliphist wipe
-        ;;
-        *)
-            selected=$(cliphist list | $HOME/.config/ml4w/scripts/ml4w-launcher dmenu -c ~/.config/rofi/config-cliphist.rasi)
-            [ -z "$selected" ] && exit 0
-            echo "$selected" | cliphist decode | wl-copy
-        ;;
-    esac
-fi
+# Clipboard history of cliphist, shown in the selected launcher.
+#
+# Usage:
+#   ml4w-cliphist     Select an entry and copy it to the clipboard
+#   ml4w-cliphist d   Select an entry and delete it from the history
+#   ml4w-cliphist w   Clear the history
+
+_select() {
+    cliphist list | $HOME/.config/ml4w/scripts/ml4w-launcher dmenu -c ~/.config/rofi/config-cliphist.rasi -p "$1"
+}
+
+case $1 in
+    d)
+        selected=$(_select "Delete from clipboard history")
+        [ -z "$selected" ] && exit 0
+        echo "$selected" | cliphist delete
+    ;;
+    w)
+        cliphist wipe
+    ;;
+    *)
+        selected=$(_select "Clipboard")
+        [ -z "$selected" ] && exit 0
+        echo "$selected" | cliphist decode | wl-copy
+    ;;
+esac

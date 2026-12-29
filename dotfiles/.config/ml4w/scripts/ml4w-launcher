@@ -6,19 +6,22 @@
 # |_____\__,_|\__,_|_| |_|\___|_| |_|\___|_|
 #
 # Runs the launcher selected in ~/.config/ml4w/settings/launcher
-# (rofi or walker). Falls back to rofi if walker is selected but
-# not installed.
+# (rofi or quickshell). quickshell is the ML4W Launcher
+# (github.com/mylinuxforwork/ml4w-launcher). Falls back to rofi if it is
+# selected but not installed.
 #
 # Usage:
 #   ml4w-launcher [drun]        Open the application launcher (default)
 #   ml4w-launcher dmenu [opts]  Read options from stdin, print the selection
-#       -p <prompt>             Prompt (rofi) / placeholder (walker)
+#       -p <prompt>             Prompt (rofi) / placeholder (quickshell)
 #       -c <file.rasi>          Rofi config (default: config-themes.rasi)
-#       -l <lines>              Number of lines (rofi)
+#       -l <lines>              Number of lines
 #       --index                 Print the selected index instead of the value
 #       --rofi-args "<args>"    Extra arguments for rofi only
-#       --walker-args "<args>"  Extra arguments for walker only
-#   ml4w-launcher which         Print the launcher in use: walker or rofi
+#   ml4w-launcher which         Print the launcher in use: quickshell or rofi
+
+# Full path: this script has the same name as the ML4W Launcher command.
+ml4w_launcher="$HOME/.local/bin/ml4w-launcher"
 
 # -----------------------------------------------------
 # Resolve Launcher
@@ -29,8 +32,8 @@ _resolve_launcher() {
     if [ -f "$settings_file" ]; then
         launcher=$(tr -d '[:space:]' <"$settings_file")
     fi
-    if [ "$launcher" == "walker" ] && command -v walker >/dev/null 2>&1; then
-        echo "walker"
+    if [ "$launcher" == "quickshell" ] && [ -x "$ml4w_launcher" ]; then
+        echo "quickshell"
     else
         echo "rofi"
     fi
@@ -42,8 +45,8 @@ launcher=$(_resolve_launcher)
 # Application Launcher
 # -----------------------------------------------------
 _drun() {
-    if [ "$launcher" == "walker" ]; then
-        walker -t ml4w --height 500
+    if [ "$launcher" == "quickshell" ]; then
+        "$ml4w_launcher" toggle
     else
         pkill rofi || rofi -show drun -replace -i
     fi
@@ -58,7 +61,6 @@ _dmenu() {
     local lines=""
     local index=0
     local rofi_extra=()
-    local walker_extra=()
 
     while [ $# -gt 0 ]; do
         case "$1" in
@@ -67,16 +69,16 @@ _dmenu() {
             -l) lines="$2"; shift 2 ;;
             --index) index=1; shift ;;
             --rofi-args) read -ra rofi_extra <<<"$2"; shift 2 ;;
-            --walker-args) read -ra walker_extra <<<"$2"; shift 2 ;;
             *) echo "ml4w-launcher: unknown option $1" >&2; exit 1 ;;
         esac
     done
 
-    if [ "$launcher" == "walker" ]; then
-        local args=(-t ml4w -d -N -H)
+    if [ "$launcher" == "quickshell" ]; then
+        local args=()
         [ -n "$prompt" ] && args+=(-p "$prompt")
-        [ "$index" == 1 ] && args+=(-i)
-        walker "${args[@]}" "${walker_extra[@]}"
+        [ -n "$lines" ] && args+=(-l "$lines")
+        [ "$index" == 1 ] && args+=(--index)
+        "$ml4w_launcher" dmenu "${args[@]}"
     else
         local args=(-dmenu -replace -i -config "$config")
         [ -n "$prompt" ] && args+=(-p "$prompt")

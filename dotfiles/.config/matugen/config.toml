@@ -56,10 +56,6 @@ output_path = '~/.cache/wal/colors.json'
 input_path = '~/.config/matugen/templates/colors.css'
 output_path = '~/.config/swaync/colors.css'
 
-[templates.walker]
-input_path = '~/.config/matugen/templates/colors.css'
-output_path = '~/.config/walker/colors.css'
-
 [templates.sequences]
 input_path = '~/.config/matugen/templates/sequences'
 output_path = '~/.cache/wal/sequences'
@@ -97,6 +93,12 @@ output_path = "~/.config/ml4w-dock/colors.json"
 [templates.ml4w_powermenu]
 input_path  = "./templates/colors.json"
 output_path = "~/.config/ml4w-powermenu/colors.json"
+
+# Colors of the ML4W Launcher (github.com/mylinuxforwork/ml4w-launcher). The
+# path is theme.colorsFile in ~/.config/ml4w-launcher/config.json.
+[templates.ml4w_launcher]
+input_path  = "./templates/colors.json"
+output_path = "~/.config/ml4w-launcher/colors.json"
 
 [templates.quickshell_overview]
 input_path  = "./templates/quickshell-overview.qml"

@@ -10,7 +10,7 @@
 #               Transparent Border on
 #   widgets     Status bar engine Quickshell, status bar on, mode Expanded,
 #               autohide off, status bar opacity/blur linked, dock on
-#   system      Launcher Walker, window mode Tiling, Gamemode off,
+#   system      Launcher Quickshell, window mode Tiling, Gamemode off,
 #               Hypridle running, Fastfetch shown
 
 settings="$HOME/.config/ml4w/settings"
@@ -50,7 +50,7 @@ reset_widgets() {
 }
 
 reset_system() {
-    [ "$(read_setting launcher)" = walker ] || echo walker >"$settings/launcher"
+    [ "$(read_setting launcher)" = quickshell ] || echo quickshell >"$settings/launcher"
     [ "$(read_setting window-mode)" = floating ] && bash "$scripts/ml4w-window-mode" tiling
     [ -f "$settings/gamemode-enabled" ] && bash "$HOME/.config/hypr/scripts/gamemode.sh"
     # Detached, so hypridle outlives this script (and the sidebar's process).

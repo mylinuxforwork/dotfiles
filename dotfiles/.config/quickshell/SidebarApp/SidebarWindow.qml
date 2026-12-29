@@ -1297,13 +1297,13 @@ PanelWindow {
                         // --- LAUNCHER ---
                         // Select which launcher ML4W OS uses. The choice is persisted
                         // to ~/.config/ml4w/settings/launcher (read by ml4w-launcher).
-                        // On = Walker, Off = Rofi.
+                        // On = Quickshell (ML4W Launcher), Off = Rofi.
                         RowLayout {
                             Layout.fillWidth: true
                             Text { text: "Launcher"; color: Theme.primary; font.family: Theme.fontFamily; font.pixelSize: 16 }
                             Item { Layout.fillWidth: true }
                             Text {
-                                text: launcherSwitch.checked ? "Walker" : "Rofi"
+                                text: launcherSwitch.checked ? "Quickshell" : "Rofi"
                                 color: Theme.primary
                                 opacity: 0.7
                                 font.family: Theme.fontFamily
@@ -1315,7 +1315,7 @@ PanelWindow {
                                 property bool ready: false
                                 // Read the configured launcher (defaults to rofi).
                                 Process {
-                                    command: ["bash", "-c", "l=$(tr -d '[:space:]' < ~/.config/ml4w/settings/launcher 2>/dev/null); [ \"$l\" = walker ] && echo 1 || echo 0"]
+                                    command: ["bash", "-c", "l=$(tr -d '[:space:]' < ~/.config/ml4w/settings/launcher 2>/dev/null); [ \"$l\" = quickshell ] && echo 1 || echo 0"]
                                     running: root.isOpen && !root.resetting
                                     stdout: StdioCollector {
                                         onStreamFinished: {
@@ -1327,7 +1327,7 @@ PanelWindow {
                                 onClicked: {
                                     if (!ready) return;
                                     let cmd = checked
-                                        ? "echo walker > ~/.config/ml4w/settings/launcher"
+                                        ? "echo quickshell > ~/.config/ml4w/settings/launcher"
                                         : "echo rofi > ~/.config/ml4w/settings/launcher"
                                     console.log("Launcher cmd: " + cmd)
                                     Quickshell.execDetached(["bash", "-c", cmd])

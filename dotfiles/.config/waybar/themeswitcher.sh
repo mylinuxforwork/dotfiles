@@ -50,7 +50,7 @@ done
 # -----------------------------------------------------
 listNames=${listNames::-2}
 
-choice=$(echo -e "$listNames" | $HOME/.config/ml4w/scripts/ml4w-launcher dmenu --index -p "Themes" --rofi-args "-no-show-icons -width 30" --walker-args "--height 400")
+choice=$(echo -e "$listNames" | $HOME/.config/ml4w/scripts/ml4w-launcher dmenu --index -p "Themes" --rofi-args "-no-show-icons -width 30")
 
 IFS="~"
 input=$listNames2

@@ -12,9 +12,6 @@ swaync-client -rs
 # Set launcher
 echo 'rofi' > $HOME/.config/ml4w/settings/launcher
 
-# Set walker theme
-echo 'glass' > $HOME/.config/ml4w/settings/walker-theme
-
 # Set Window Border
 echo -e 'local name = "transparent.lua"\nload_variant(name,"windows")' > $HOME/.config/hypr/conf/window.lua
 

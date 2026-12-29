@@ -5,8 +5,8 @@
 # -----------------------------------------------------
 launcher=$($HOME/.config/ml4w/scripts/ml4w-launcher which)
 
-# Use Walker (one entry per line)
-_show_walker() {
+# Use Quickshell (one entry per line)
+_show_quickshell() {
     awk -F '\t' '{ printf "%s  ➔ %s\n", $1, $2 }' | $HOME/.config/ml4w/scripts/ml4w-launcher dmenu -p "Keybinds"
 }
 
@@ -52,4 +52,4 @@ BEGIN {
 
     # Output: Keys and Description separated by a tab
     printf "%s\t%s\n", combo, desc
-}' | if [ "$launcher" == "walker" ]; then _show_walker; else _show_rofi; fi
+}' | if [ "$launcher" == "quickshell" ]; then _show_quickshell; else _show_rofi; fi

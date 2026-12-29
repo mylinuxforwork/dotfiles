@@ -10,10 +10,7 @@ echo '@import "themes/glass/style.css";' > $HOME/.config/swaync/style.css
 swaync-client -rs
 
 # Set launcher
-echo 'walker' > $HOME/.config/ml4w/settings/launcher
-
-# Set walker theme
-echo 'glass' > $HOME/.config/ml4w/settings/walker-theme
+echo 'quickshell' > $HOME/.config/ml4w/settings/launcher
 
 # Set Window Border
 echo -e 'local name = "default.lua"\nload_variant(name,"windows")' > $HOME/.config/hypr/conf/window.lua

@@ -92,3 +92,9 @@ ml4w_migrate_nested_settings() {
 }
 ml4w_migrate_nested_settings
 unset -f ml4w_migrate_nested_settings
+
+# The launcher "walker" was replaced by the ML4W Launcher ("quickshell")
+if [ "$(tr -d '[:space:]' 2>/dev/null < "$HOME/.config/ml4w/settings/launcher")" = "walker" ]; then
+    echo quickshell > "$HOME/.config/ml4w/settings/launcher"
+    info "Launcher walker replaced by the ML4W Launcher"
+fi
