@@ -10,7 +10,23 @@
 # Load Launcher
 # -----------------------------------------------------
 launcher=$($HOME/.config/ml4w/scripts/ml4w-launcher which)
-if [ "$launcher" == "walker" ]; then
+
+# The ML4W Launcher (quickshell) has no clipboard manager yet, so walker still
+# shows the clipboard history there. Without walker, and with rofi as launcher,
+# the history comes from cliphist.
+if [ "$launcher" == "quickshell" ] && command -v walker >/dev/null 2>&1; then
+    backend="walker"
+else
+    backend="cliphist"
+fi
+
+# Print the history in use: walker or cliphist
+if [ "$1" == "which" ]; then
+    echo "$backend"
+    exit 0
+fi
+
+if [ "$backend" == "walker" ]; then
     # The walker history is kept by elephant, not cliphist. Deleting a single
     # entry is done inside walker (CTRL + D, shown in the keybind hints).
     case $1 in

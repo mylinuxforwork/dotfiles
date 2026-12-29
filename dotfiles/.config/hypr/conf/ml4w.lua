@@ -203,16 +203,19 @@ hl.window_rule({
 -- ML4W Power Menu (slides in on its own)
 hl.layer_rule({ match = { namespace = "ml4w-powermenu" }, no_anim = true })
 
+-- ML4W Launcher (fades in on its own)
+hl.layer_rule({ match = { namespace = "ml4w-launcher" }, no_anim = true })
+
 -- Quickshell Blur (on|off), set from the sidebar via ml4w-quickshell-blur.
 -- Stored in ~/.config/ml4w/settings/quickshell-blur (missing = on). Blurs
 -- what is behind the sidebar, wallpaper selector, dock (layer namespace
--- "quickshell") and power menu; the status bar has its own rule below.
+-- "quickshell"), power menu and launcher; the status bar has its own rule below.
 -- ignore_alpha keeps the fully transparent parts of the surfaces unblurred.
 -- The strength follows decoration.blur. Switched at runtime with
 -- `hyprctl eval "set_quickshell_blur('on')"`, so no reload is needed.
 quickshell_blur_rule = hl.layer_rule({
     name = "ml4w-quickshell-blur",
-    match = { namespace = "^(quickshell|ml4w-powermenu)$" },
+    match = { namespace = "^(quickshell|ml4w-powermenu|ml4w-launcher)$" },
     blur = true,
     ignore_alpha = 0.1
 })

@@ -7,8 +7,8 @@ import qs.CustomTheme
 
 // Shows the number of entries in the clipboard history next to a clipboard
 // icon; clicking it opens the ML4W clipboard manager (ml4w-cliphist, the same
-// script as SUPER + V and the Waybar module), which is walker or rofi
-// depending on the selected launcher.
+// script as SUPER + V and the Waybar module), which reads the history of walker
+// or cliphist (see ml4w-cliphist which).
 //
 // The count is refreshed right after every clipboard change (wl-paste --watch)
 // and additionally polled, because deleting entries or wiping the history in
@@ -16,7 +16,7 @@ import qs.CustomTheme
 Rectangle {
     id: clipboard
 
-    // Number of entries in the clipboard history of the launcher in use.
+    // Number of entries in the clipboard history in use.
     property int count: 0
     // Set by the keyboard navigation in StatusbarWindow.
     property bool focused: false
@@ -90,9 +90,9 @@ Rectangle {
         onClicked: clipboard.activate()
     }
 
-    // Count the history entries of the launcher in use: walker keeps its
-    // history in elephant (one JSON line per item), rofi uses cliphist (one
-    // line per item). The launcher is resolved on every count, so switching it
+    // Count the history entries of the history in use: walker keeps its
+    // history in elephant (one JSON line per item), cliphist prints one line
+    // per item. Which one it is is resolved on every count, so switching it
     // in the settings is picked up without a reload. elephant is only queried
     // once its daemon socket exists: a query without the daemon just panics,
     // and a query client running at login made `ml4w-walker start` take it
@@ -100,7 +100,7 @@ Rectangle {
     Process {
         id: countProc
         command: ["bash", "-c",
-            "if [ \"$(\"$HOME\"/.config/ml4w/scripts/ml4w-launcher which)\" = walker ]; then "
+            "if [ \"$(\"$HOME\"/.config/ml4w/scripts/ml4w-cliphist which)\" = walker ]; then "
             + "if [ -S \"${XDG_RUNTIME_DIR:-${TMPDIR:-/tmp}}/elephant/elephant.sock\" ]; then "
             + "timeout 3 elephant query --json 'clipboard;;100000' 2>/dev/null | grep -c '\"identifier\"'; "
             + "else echo 0; fi; "
@@ -113,7 +113,7 @@ Rectangle {
 
     // Prints a line on every clipboard change. The recount is delayed a moment
     // so elephant (walker) or the `wl-paste --watch cliphist store` from
-    // autostart (rofi) has stored the new entry first.
+    // autostart has stored the new entry first.
     Process {
         id: watchProc
         command: ["wl-paste", "--watch", "echo", "changed"]

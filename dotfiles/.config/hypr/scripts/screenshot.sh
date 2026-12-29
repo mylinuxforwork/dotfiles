@@ -159,7 +159,7 @@ edit='Edit'
 
 # Launcher CMD
 rofi_cmd() {
-    $HOME/.config/ml4w/scripts/ml4w-launcher dmenu -c ~/.config/rofi/config-screenshot.rasi -l 2 -p "Take screenshot" --rofi-args "-no-show-icons -width 30" --walker-args "--height 285"
+    $HOME/.config/ml4w/scripts/ml4w-launcher dmenu -c ~/.config/rofi/config-screenshot.rasi -l 2 -p "Take screenshot" --rofi-args "-no-show-icons -width 30"
 }
 
 # Pass variables to the launcher
@@ -171,7 +171,7 @@ run_rofi() {
 # Choose Timer
 # CMD
 timer_cmd() {
-    $HOME/.config/ml4w/scripts/ml4w-launcher dmenu -c ~/.config/rofi/config-screenshot.rasi -l 5 -p "Choose timer" --rofi-args "-no-show-icons -width 30" --walker-args "--height 285"
+    $HOME/.config/ml4w/scripts/ml4w-launcher dmenu -c ~/.config/rofi/config-screenshot.rasi -l 5 -p "Choose timer" --rofi-args "-no-show-icons -width 30"
 }
 
 # Ask for confirmation
@@ -207,12 +207,12 @@ timer_run() {
 # Chose Screenshot Type
 # CMD
 type_screenshot_cmd() {
-    $HOME/.config/ml4w/scripts/ml4w-launcher dmenu -c ~/.config/rofi/config-screenshot.rasi -l 7 -p "Type of screenshot" --rofi-args "-no-show-icons -width 30" --walker-args "--height 440"
+    $HOME/.config/ml4w/scripts/ml4w-launcher dmenu -c ~/.config/rofi/config-screenshot.rasi -l 7 -p "Type of screenshot" --rofi-args "-no-show-icons -width 30"
 }
 
 # Ask for confirmation
 type_screenshot_exit() {
-    # Rofi can make the divider non-selectable; walker shows it as a plain entry
+    # Rofi can make the divider non-selectable; the ML4W Launcher shows it as a plain entry
     local divider="$option_divider"
     if [[ "$($HOME/.config/ml4w/scripts/ml4w-launcher which)" == "rofi" ]]; then
         divider="$option_divider\0nonselectable\x1ftrue"
@@ -251,7 +251,7 @@ type_screenshot_run() {
 # Choose to save or copy photo
 # CMD
 copy_save_editor_cmd() {
-    $HOME/.config/ml4w/scripts/ml4w-launcher dmenu -c ~/.config/rofi/config-screenshot.rasi -l 4 -p "How to save" --rofi-args "-no-show-icons -width 30" --walker-args "--height 285"
+    $HOME/.config/ml4w/scripts/ml4w-launcher dmenu -c ~/.config/rofi/config-screenshot.rasi -l 4 -p "How to save" --rofi-args "-no-show-icons -width 30"
 }
 
 # Ask for confirmation

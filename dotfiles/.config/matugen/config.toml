@@ -98,6 +98,12 @@ output_path = "~/.config/ml4w-dock/colors.json"
 input_path  = "./templates/colors.json"
 output_path = "~/.config/ml4w-powermenu/colors.json"
 
+# Colors of the ML4W Launcher (github.com/mylinuxforwork/ml4w-launcher). The
+# path is theme.colorsFile in ~/.config/ml4w-launcher/config.json.
+[templates.ml4w_launcher]
+input_path  = "./templates/colors.json"
+output_path = "~/.config/ml4w-launcher/colors.json"
+
 [templates.quickshell_overview]
 input_path  = "./templates/quickshell-overview.qml"
 output_path = "~/.local/share/quickshell-overview/common/Appearance.colors.qml"

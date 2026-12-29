@@ -10,10 +10,7 @@ echo '@import "themes/modern/style.css";' > $HOME/.config/swaync/style.css
 swaync-client -rs
 
 # Set launcher
-echo 'walker' > $HOME/.config/ml4w/settings/launcher
-
-# Set walker theme
-echo 'modern' > $HOME/.config/ml4w/settings/walker-theme
+echo 'quickshell' > $HOME/.config/ml4w/settings/launcher
 
 # Set Window Border
 echo -e 'local name = "border-2.lua"\nload_variant(name,"windows")' > $HOME/.config/hypr/conf/window.lua
