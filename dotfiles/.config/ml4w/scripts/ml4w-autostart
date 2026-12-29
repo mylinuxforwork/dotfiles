@@ -119,12 +119,6 @@ info "Starting ML4W Launcher"
 $HOME/.local/bin/ml4w-launcher start &
 info "ML4W Launcher started"
 
-# Start ML4W Walker for the clipboard history (starts elephant first, then walker -- see
-# ml4w-walker's own start command)
-info "Starting ML4W Walker"
-ml4w-walker start &
-info "ML4W Walker started"
-
 # Start ML4W Welcome App
 info "Starting ML4W Welcome App"
 if [ ! -f $HOME/.cache/ml4w-welcome-autostart ]; then

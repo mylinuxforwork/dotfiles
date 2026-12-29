@@ -8,7 +8,7 @@
 # Runs the launcher selected in ~/.config/ml4w/settings/launcher
 # (rofi or quickshell). quickshell is the ML4W Launcher
 # (github.com/mylinuxforwork/ml4w-launcher). Falls back to rofi if it is
-# selected but not installed. The former value "walker" means quickshell.
+# selected but not installed.
 #
 # Usage:
 #   ml4w-launcher [drun]        Open the application launcher (default)
@@ -32,7 +32,7 @@ _resolve_launcher() {
     if [ -f "$settings_file" ]; then
         launcher=$(tr -d '[:space:]' <"$settings_file")
     fi
-    if [[ "$launcher" == "quickshell" || "$launcher" == "walker" ]] && [ -x "$ml4w_launcher" ]; then
+    if [ "$launcher" == "quickshell" ] && [ -x "$ml4w_launcher" ]; then
         echo "quickshell"
     else
         echo "rofi"

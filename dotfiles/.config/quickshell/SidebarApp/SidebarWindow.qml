@@ -1297,8 +1297,7 @@ PanelWindow {
                         // --- LAUNCHER ---
                         // Select which launcher ML4W OS uses. The choice is persisted
                         // to ~/.config/ml4w/settings/launcher (read by ml4w-launcher).
-                        // On = Quickshell (ML4W Launcher), Off = Rofi. The former
-                        // value "walker" means Quickshell.
+                        // On = Quickshell (ML4W Launcher), Off = Rofi.
                         RowLayout {
                             Layout.fillWidth: true
                             Text { text: "Launcher"; color: Theme.primary; font.family: Theme.fontFamily; font.pixelSize: 16 }
@@ -1316,7 +1315,7 @@ PanelWindow {
                                 property bool ready: false
                                 // Read the configured launcher (defaults to rofi).
                                 Process {
-                                    command: ["bash", "-c", "l=$(tr -d '[:space:]' < ~/.config/ml4w/settings/launcher 2>/dev/null); [ \"$l\" = quickshell -o \"$l\" = walker ] && echo 1 || echo 0"]
+                                    command: ["bash", "-c", "l=$(tr -d '[:space:]' < ~/.config/ml4w/settings/launcher 2>/dev/null); [ \"$l\" = quickshell ] && echo 1 || echo 0"]
                                     running: root.isOpen && !root.resetting
                                     stdout: StdioCollector {
                                         onStreamFinished: {
