@@ -28,14 +28,8 @@ apply_theme() {
         return 1
     fi
 
-    # Determine matugen binary path
-    if [ -f $HOME/.cargo/bin/matugen ]; then
-        MATUGEN_BIN="$HOME/.cargo/bin/matugen"
-    elif [ -f $HOME/.local/bin/matugen ]; then
-        MATUGEN_BIN="$HOME/.local/bin/matugen"
-    else
-        MATUGEN_BIN="matugen"
-    fi
+    local wallpaper
+    wallpaper=$(cat "$HOME/.cache/ml4w/hyprland-dotfiles/current_wallpaper") || return 1
 
     # Extract the value of gtk-application-prefer-dark-theme
     # We use grep to find the line and awk to get the value after the '='
@@ -48,7 +42,7 @@ apply_theme() {
 
     if [[ "$THEME_PREF" == "1" || "$THEME_PREF" == "true" ]]; then
         echo "Detected dark theme preference (gtk-application-prefer-dark-theme=1/true). Applying dark matugen theme..."
-        $MATUGEN_BIN image $(cat ~/.cache/ml4w/hyprland-dotfiles/current_wallpaper) --source-color-index 0 -m "dark"
+        "$HOME/.config/ml4w/scripts/ml4w-wallpaper-theme" "$wallpaper" "dark" || return 1
 
         # Update Quickshell theme
         qs ipc call theme-manager reload
@@ -67,7 +61,7 @@ apply_theme() {
         swaync-client -rs
     elif [[ "$THEME_PREF" == "0" || "$THEME_PREF" == "false" ]]; then
         echo "Detected light theme preference (gtk-application-prefer-dark-theme=0/false). Applying light matugen theme..."
-        $MATUGEN_BIN image $(cat ~/.cache/ml4w/hyprland-dotfiles/current_wallpaper) --source-color-index 0 -m "light"
+        "$HOME/.config/ml4w/scripts/ml4w-wallpaper-theme" "$wallpaper" "light" || return 1
 
         # Update Quickshell theme
         qs ipc call theme-manager reload
