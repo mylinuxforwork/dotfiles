@@ -781,7 +781,8 @@ PanelWindow {
     readonly property int calendarReserve: calendarPanel.implicitHeight + 40
     implicitHeight: bandHeight + calendarReserve
 
-    // With autohide off the whole band takes pointer input, exactly as before.
+    // With autohide off the strip the bar reserves takes pointer input (see
+    // inputHeight).
     // While autohiding only the pill and a full-width strip at the top of the
     // screen do, so the rest of the band stays click-through and never swallows
     // clicks meant for the windows behind it: hidden the strip is the hot zone
@@ -807,12 +808,21 @@ PanelWindow {
     // across the top of the screen.
     readonly property bool barTakesInput: root.barEnabled
 
+    // How far down the bar takes input with autohide off. This must not reach
+    // past the space the bar keeps clear of windows: bandHeight does (it includes
+    // room for the shadow), and would swallow clicks on the top edge of the
+    // windows below, such as their menu bars. The full-width bar ends at its own
+    // height; the pill is always covered, even with a small reservedHeight.
+    readonly property int inputHeight: root.fullWidth
+        ? root.barHeight
+        : Math.max(root.reservedHeight, Math.round(pill.y + pill.height))
+
     mask: Region {
         Region {
             x: 0
             y: 0
             width: (root.autohide || !root.barTakesInput) ? 0 : root.width
-            height: (root.autohide || !root.barTakesInput) ? 0 : root.bandHeight
+            height: (root.autohide || !root.barTakesInput) ? 0 : root.inputHeight
         }
         // The pill. While it is slid out this shrinks to nothing and the hot
         // zone below covers the sliver left at the screen edge.
