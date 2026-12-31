@@ -424,6 +424,7 @@ PanelWindow {
     Component {
         id: cWorkspaces
         WorkspacesModule {
+            screen: root.screen
             minWorkspaces: root.settings.workspaces.count
         }
     }
