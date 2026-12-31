@@ -24,9 +24,16 @@ sudo zypper --non-interactive --gpg-auto-import-keys install awww
 # Quickshell
 # --------------------------------------------------------------
 
-# Add DankLinux repository
-sudo zypper addrepo https://download.opensuse.org/repositories/home:AvengeMedia:danklinux/openSUSE_Tumbleweed/home:AvengeMedia:danklinux.repo
-sudo zypper refresh
+# Add dux-repo repository (replacing legacy DankLinux repository if present)
+if zypper lr -u 2>/dev/null | grep -q "AvengeMedia.*danklinux"; then
+    info "Removing legacy repo: home:AvengeMedia:danklinux"
+    sudo zypper --non-interactive removerepo https://download.opensuse.org/repositories/home:AvengeMedia:danklinux/openSUSE_Tumbleweed/home:AvengeMedia:danklinux.repo || true
+fi
+if ! zypper lr -u 2>/dev/null | grep -q "duxlabs-dev.*dux-repo"; then
+    info "Adding repo: home:duxlabs-dev:dux-repo"
+    sudo zypper --non-interactive --gpg-auto-import-keys addrepo https://download.opensuse.org/repositories/home:duxlabs-dev:dux-repo/openSUSE_Tumbleweed/home:duxlabs-dev:dux-repo.repo
+fi
+sudo zypper --non-interactive --gpg-auto-import-keys refresh
 sudo zypper --non-interactive --gpg-auto-import-keys install quickshell
 
 # --------------------------------------------------------------
