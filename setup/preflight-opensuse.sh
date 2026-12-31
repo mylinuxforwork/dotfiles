@@ -33,6 +33,6 @@ sudo zypper refresh
 # Uninstall swww if exists. To be replaced with awww in the next steps
 # --------------------------------------------------------------
 
-if command -v swww &> /dev/null || rpm -q swww &> /dev/null; then
+if command -v swww &>/dev/null || rpm -q swww &>/dev/null; then
     sudo zypper remove -y swww
 fi

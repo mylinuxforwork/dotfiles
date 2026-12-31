@@ -12,7 +12,7 @@ NWG_DISPLAYS_BUILD_DIR=$(mktemp -d)
 git clone https://github.com/nwg-piotr/nwg-displays.git "$NWG_DISPLAYS_BUILD_DIR"
 python3 -m pip install --user --break-system-packages "$NWG_DISPLAYS_BUILD_DIR"
 info "nwg-displays installed to ~/.local/bin/"
-rm -rf $NWG_DISPLAYS_BUILD_DIR
+rm -rf "$NWG_DISPLAYS_BUILD_DIR"
 
 # --------------------------------------------------------------
 # awww
@@ -48,7 +48,7 @@ force_install_matugen() {
     info "matugen installed."
 }
 
-if ! command -v matugen &> /dev/null; then
+if ! command -v matugen &>/dev/null; then
     echo "'matugen' is not currently installed."
     force_install_matugen
 else
@@ -80,5 +80,5 @@ pywalfox-install
 # Grimblast
 # --------------------------------------------------------------
 
-source $repo_path/setup/clean-install-grimblast.sh
-
+# shellcheck disable=SC2154,SC1091
+source "$repo_path"/setup/clean-install-grimblast.sh

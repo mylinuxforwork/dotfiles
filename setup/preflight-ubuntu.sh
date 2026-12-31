@@ -37,7 +37,7 @@ if [ ! -s /etc/apt/keyrings/charm.gpg ]; then
     info "Adding Charm apt repo for gum"
     sudo mkdir -p /etc/apt/keyrings
     curl -fsSL --retry 3 --retry-delay 2 --retry-all-errors https://repo.charm.sh/apt/gpg.key | sudo gpg --dearmor -o /etc/apt/keyrings/charm.gpg
-    echo "deb [signed-by=/etc/apt/keyrings/charm.gpg] https://repo.charm.sh/apt/ * *" | sudo tee /etc/apt/sources.list.d/charm.list > /dev/null
+    echo "deb [signed-by=/etc/apt/keyrings/charm.gpg] https://repo.charm.sh/apt/ * *" | sudo tee /etc/apt/sources.list.d/charm.list >/dev/null
 else
     info "Charm apt repo already present"
 fi
@@ -49,18 +49,18 @@ if ! grep -Rq "mozillateam.*ppa" /etc/apt/sources.list /etc/apt/sources.list.d 2
     info "Adding PPA: ppa:mozillateam/ppa (native Firefox .deb, not the snap)"
     sudo add-apt-repository -y ppa:mozillateam/ppa
 fi
-sudo tee /etc/apt/preferences.d/mozilla-firefox > /dev/null <<-'EOF'
+sudo tee /etc/apt/preferences.d/mozilla-firefox >/dev/null <<-'EOF'
 	Package: *
 	Pin: release o=LP-PPA-mozillateam
 	Pin-Priority: 1001
 	EOF
-sudo tee /etc/apt/apt.conf.d/51unattended-upgrades-firefox > /dev/null <<-'EOF'
+sudo tee /etc/apt/apt.conf.d/51unattended-upgrades-firefox >/dev/null <<-'EOF'
 	Unattended-Upgrade::Allowed-Origins:: "LP-PPA-mozillateam:${distro_codename}";
 	EOF
 
 sudo apt-get update
 
-if ! command -v gum &> /dev/null; then
+if ! command -v gum &>/dev/null; then
     sudo apt-get install -y gum
 fi
 
@@ -72,7 +72,9 @@ fi
 get_noctalia_sources_name() {
     local version_id="" codename=""
     if [ -r /etc/os-release ]; then
+        # shellcheck source=/dev/null
         version_id=$(. /etc/os-release && printf '%s' "${VERSION_ID:-}")
+        # shellcheck source=/dev/null
         codename=$(. /etc/os-release && printf '%s' "${VERSION_CODENAME:-}")
     fi
 
