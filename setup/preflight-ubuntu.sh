@@ -19,11 +19,16 @@ else
 fi
 
 # cliphist (quickshell itself is built from source in post-ubuntu.sh)
-if ! grep -Rq "avengemedia.*danklinux" /etc/apt/sources.list /etc/apt/sources.list.d 2>/dev/null; then
-    info "Adding PPA: ppa:avengemedia/danklinux"
-    sudo add-apt-repository -y ppa:avengemedia/danklinux
+if grep -Rq "avengemedia.*danklinux" /etc/apt/sources.list /etc/apt/sources.list.d 2>/dev/null; then
+    info "Removing legacy PPA: ppa:avengemedia/danklinux"
+    yes | sudo add-apt-repository -r -y ppa:avengemedia/danklinux
+fi
+
+if ! grep -Rq "duxlabs.*dux-repo" /etc/apt/sources.list /etc/apt/sources.list.d 2>/dev/null; then
+    info "Adding PPA: ppa:duxlabs/dux-repo"
+    yes | sudo add-apt-repository -y ppa:duxlabs/dux-repo
 else
-    info "danklinux PPA already present"
+    info "dux-repo PPA already present"
 fi
 
 # gum (not in Ubuntu main/universe). -s, not -f: a failed curl leaves a
