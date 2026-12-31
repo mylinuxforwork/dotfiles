@@ -68,9 +68,25 @@ fi
 # Prepare luciole
 # --------------------------------------------------------------
 
+# Return the noctalia .sources filename for the current Ubuntu release.
+get_noctalia_sources_name() {
+    local version_id="" codename=""
+    if [ -r /etc/os-release ]; then
+        version_id=$(. /etc/os-release && printf '%s' "${VERSION_ID:-}")
+        codename=$(. /etc/os-release && printf '%s' "${VERSION_CODENAME:-}")
+    fi
+
+    if [ "$version_id" = "26.04" ] || [ "$codename" = "resolute" ]; then
+        printf 'noctalia-resolute.sources\n'
+    else
+        printf 'noctalia-stonking.sources\n'
+    fi
+}
+
+noctalia_sources=$(get_noctalia_sources_name)
 wget https://pkg.noctalia.dev/deb/nickh-archive-keyring.deb
 sudo dpkg -i nickh-archive-keyring.deb
-sudo wget -O /etc/apt/sources.list.d/noctalia-stonking.sources https://pkg.noctalia.dev/deb/noctalia-stonking.sources
+sudo wget -O "/etc/apt/sources.list.d/${noctalia_sources}" "https://pkg.noctalia.dev/deb/${noctalia_sources}"
 
 # --------------------------------------------------------------
 # Uninstall swww if exists. To be replaced with awww in the next steps
